@@ -20,10 +20,10 @@ fi
 # Store v1 + v2 (cleartext patched in test manifest copy via env flag handled below)
 CATALOG_URL="http://10.0.2.2:8765/catalog.json" VERSION_CODE=1 VERSION_NAME=1.0.0 \
   OUT=ci/serve/AlaaStore-v1.apk KEYSTORE="$PWD/$KS" KEYPASS_FILE="$PWD/ci/out/ci-pass.txt" KEY_ALIAS=ci \
-  CLEARTEST=1 ./build.sh
+  CLEARTEST=1 bash ./build.sh
 CATALOG_URL="http://10.0.2.2:8765/catalog.json" VERSION_CODE=2 VERSION_NAME=1.0.1 \
   OUT=ci/serve/AlaaStore-v2.apk KEYSTORE="$PWD/$KS" KEYPASS_FILE="$PWD/ci/out/ci-pass.txt" KEY_ALIAS=ci \
-  CLEARTEST=1 ./build.sh
+  CLEARTEST=1 bash ./build.sh
 
 build_testapp() { # $1=versionCode $2=versionName $3=out
   local W=ci/out/testapp-$1; rm -rf "$W"; mkdir -p "$W/classes" "$W/src/com/alaa/testapp"
