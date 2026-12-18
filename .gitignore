@@ -1,0 +1,11 @@
+*.keystore
+keystore-password.txt
+*.apk
+*.idsig
+out/
+build/
+ci/out/
+ci/serve/
+work/apks/
+*.png
+*.ttf
