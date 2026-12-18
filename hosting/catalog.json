@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "alaa-store",
+      "nameAr": "متجر علاء",
+      "nameEn": "Alaa Store",
+      "packageName": "com.alaa.store",
+      "versionName": "1.1.0",
+      "versionCode": 2,
+      "sizeBytes": 185527,
+      "descriptionAr": "متجر تطبيقات علاء للتلفزيون — من هون بتثبّت وبتحدّث كل تطبيقاتي، والمتجر بيحدّث حاله كمان.",
+      "descriptionEn": "Alaa's TV app store — install and update all my apps from here. The store updates itself too.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/alaa-store.png",
+      "apkUrl": "https://alaa-mirsa.duckdns.org/alaa-store/AlaaStore-1.1.0.apk",
+      "sha256": "0c70c2801a0e52efb08449e33b5e31751919476c670f2b37ad3f4ea1b8c2964e",
+      "self": true,
+      "versions": [
+        {
+          "versionName": "1.1.0",
+          "versionCode": 2,
+          "sizeBytes": 185527,
+          "apkUrl": "https://alaa-mirsa.duckdns.org/alaa-store/AlaaStore-1.1.0.apk",
+          "sha256": "0c70c2801a0e52efb08449e33b5e31751919476c670f2b37ad3f4ea1b8c2964e"
+        },
+        {
+          "versionName": "1.0.0",
+          "versionCode": 1,
+          "sizeBytes": 185527,
+          "apkUrl": "https://alaa-mirsa.duckdns.org/alaa-store/AlaaStore-1.0.0.apk",
+          "sha256": "0921a0255096d030fbdcaba2c9a86b20abd0c87d4d400d37654a3993ba05d13c"
+        }
+      ]
+    },
+    {
+      "id": "universe8k",
+      "nameAr": "AlaaUniverse8k",
+      "nameEn": "AlaaUniverse8k",
+      "packageName": "com.venus.universe8k",
+      "versionName": "105",
+      "versionCode": 105,
+      "sizeBytes": 67338553,
+      "descriptionAr": "مشغّل IPTV للتلفزيون — الإصدار 105.",
+      "descriptionEn": "IPTV player for Android TV — version 105.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/universe8k.png",
+      "apkUrl": "https://abnormally-boringly-electric-albacore.kitten.space/Universe8k-v105-43b53fa95a9b.apk",
+      "sha256": "43b53fa95a9b99a911a8f7ad0e277fa8587ecb9461ef50ada98dc8868c7c1426",
+      "self": false,
+      "versions": [
+        {
+          "versionName": "105",
+          "versionCode": 105,
+          "sizeBytes": 67338553,
+          "apkUrl": "https://abnormally-boringly-electric-albacore.kitten.space/Universe8k-v105-43b53fa95a9b.apk",
+          "sha256": "43b53fa95a9b99a911a8f7ad0e277fa8587ecb9461ef50ada98dc8868c7c1426"
+        },
+        {
+          "versionName": "104",
+          "versionCode": 104,
+          "sizeBytes": 67343930,
+          "apkUrl": "https://previously-bashfully-foremost-potoroo.kitten.space/Universe8k-v104-95dc5ccf9cf0.apk",
+          "sha256": "95dc5ccf9cf03c2224f443552980d0d7b12facfa715ce2ff4c8c85f9c0812326"
+        },
+        {
+          "versionName": "96",
+          "versionCode": 96,
+          "sizeBytes": 67331539,
+          "apkUrl": "https://placidly-appallingly-prolific-goblin.kitten.space/Universe8k-v96-test-39e35525f55f5106c640532c39a17a705e2f10a96ef56a86e2ab7762ea4e8513.apk",
+          "sha256": "39e35525f55f5106c640532c39a17a705e2f10a96ef56a86e2ab7762ea4e8513",
+          "test": true
+        },
+        {
+          "versionName": "95",
+          "versionCode": 95,
+          "sizeBytes": 67331642,
+          "apkUrl": "https://placidly-appallingly-prolific-goblin.kitten.space/Universe8k-v95-6bae3efbc099bde272859fb56a89902abd9bdf743689fa7ba93375a522899909.apk",
+          "sha256": "6bae3efbc099bde272859fb56a89902abd9bdf743689fa7ba93375a522899909"
+        },
+        {
+          "versionName": "94",
+          "versionCode": 94,
+          "sizeBytes": 67305785,
+          "apkUrl": "https://placidly-appallingly-prolific-goblin.kitten.space/Universe8k-v94-a51ea95d183eefb37da6b4df8b37639c6a5b661b469a5ab58d98c09362041047.apk",
+          "sha256": "a51ea95d183eefb37da6b4df8b37639c6a5b661b469a5ab58d98c09362041047"
+        },
+        {
+          "versionName": "93",
+          "versionCode": 93,
+          "sizeBytes": 67293497,
+          "apkUrl": "https://placidly-appallingly-prolific-goblin.kitten.space/Universe8k-v93-0272365234832d4c0a3951c2baeee9b6dd2e810c108e9eef7c357e867920616a.apk",
+          "sha256": "0272365234832d4c0a3951c2baeee9b6dd2e810c108e9eef7c357e867920616a"
+        },
+        {
+          "versionName": "92",
+          "versionCode": 92,
+          "sizeBytes": 67286410,
+          "apkUrl": "https://placidly-appallingly-prolific-goblin.kitten.space/Universe8k-v92-5f9713924d81e50d2fbc60d537d1e6d4488952acf714fdb77807d5885b794fe5.apk",
+          "sha256": "5f9713924d81e50d2fbc60d537d1e6d4488952acf714fdb77807d5885b794fe5"
+        },
+        {
+          "versionName": "91",
+          "versionCode": 91,
+          "sizeBytes": 67172527,
+          "apkUrl": "https://safely-venally-foolproof-ermine.kitten.space/Universe8k-v91-5e9957b1f8b6907b311ae027f72f2174148568c6021ccd47bc91364af24204c1.apk",
+          "sha256": "5e9957b1f8b6907b311ae027f72f2174148568c6021ccd47bc91364af24204c1"
+        }
+      ]
+    },
+    {
+      "id": "homescreen",
+      "nameAr": "HomeScreen",
+      "nameEn": "HomeScreen",
+      "packageName": "com.naif.homescreen",
+      "versionName": "1.2.16",
+      "versionCode": 20,
+      "sizeBytes": 40985851,
+      "descriptionAr": "شاشة رئيسية بديلة لتلفزيون أندرويد — الإصدار 1.2.16.",
+      "descriptionEn": "Alternative home screen / launcher for Android TV — version 1.2.16.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/homescreen.png",
+      "apkUrl": "https://crushingly-unfeelingly-nurtured-oyster.kitten.space/HomeScreen-1.2.16-test.apk",
+      "sha256": "7eb4593814a1c7f522c33f42c17d8a86e7eab5e83af5bec16aa57b570d46013f",
+      "self": false,
+      "versions": [
+        {
+          "versionName": "1.2.16",
+          "versionCode": 20,
+          "sizeBytes": 40985851,
+          "apkUrl": "https://crushingly-unfeelingly-nurtured-oyster.kitten.space/HomeScreen-1.2.16-test.apk",
+          "sha256": "7eb4593814a1c7f522c33f42c17d8a86e7eab5e83af5bec16aa57b570d46013f"
+        },
+        {
+          "versionName": "1.2.12",
+          "versionCode": 16,
+          "sizeBytes": 40870996,
+          "apkUrl": "https://crushingly-unfeelingly-nurtured-oyster.kitten.space/HomeScreen-1.2.12-test.apk",
+          "sha256": "7726e00ddbdaa8e892844db7520b8dc03e6e5c2bda9c89a9eaef3ed299388fbf"
+        }
+      ]
+    },
+    {
+      "id": "alaa-hot-tv",
+      "nameAr": "Alaa Hot tv",
+      "nameEn": "Alaa Hot tv",
+      "packageName": "de.alaa.tv",
+      "versionName": "0.4.3",
+      "versionCode": 9,
+      "sizeBytes": 4677862,
+      "descriptionAr": "تطبيق تلفزيون من علاء — الإصدار 0.4.3.",
+      "descriptionEn": "Alaa's TV app — version 0.4.3.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/alaa-hot-tv.png",
+      "apkUrl": "https://intensely-tediously-immortal-capelin.kitten.space/Alaa-Hot-tv-v0.4.3-vc9-8ad21dbf5528d611b61081ab5d44a7458fd95029cfcbc2d1e011b064f58c496e.apk",
+      "sha256": "8ad21dbf5528d611b61081ab5d44a7458fd95029cfcbc2d1e011b064f58c496e",
+      "self": false,
+      "versions": [
+        {
+          "versionName": "0.4.3",
+          "versionCode": 9,
+          "sizeBytes": 4677862,
+          "apkUrl": "https://intensely-tediously-immortal-capelin.kitten.space/Alaa-Hot-tv-v0.4.3-vc9-8ad21dbf5528d611b61081ab5d44a7458fd95029cfcbc2d1e011b064f58c496e.apk",
+          "sha256": "8ad21dbf5528d611b61081ab5d44a7458fd95029cfcbc2d1e011b064f58c496e"
+        }
+      ]
+    },
+    {
+      "id": "alaa-ibo-player",
+      "nameAr": "Alaa Ibo Player",
+      "nameEn": "Alaa Ibo Player",
+      "packageName": "com.alaa.iboplayer",
+      "versionName": "v7v",
+      "versionCode": 34,
+      "sizeBytes": 39183393,
+      "descriptionAr": "مشغل IPTV سريع وأنيق للتلفزيون والموبايل، يدعم Xtream مع أفلام ومسلسلات وبث مباشر. التطبيق مشغل فقط ولا يحتوي على أي قنوات أو محتوى.",
+      "descriptionEn": "Fast, elegant IPTV player for Android TV and mobile with Xtream support. Player only — does not include any channels or content.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/alaa-ibo-player.png",
+      "apkUrl": "https://extensively-really-next-pompano.kitten.space/Alaa-Ibo-Player-v7v-vc34-d25e29f7a0d2.apk",
+      "sha256": "d25e29f7a0d28f40edb8e27aac8fd95f347d41f1ef8a92e65f23949991322297",
+      "self": false,
+      "versions": [
+        {
+          "versionName": "v7v",
+          "versionCode": 34,
+          "sizeBytes": 39183393,
+          "apkUrl": "https://extensively-really-next-pompano.kitten.space/Alaa-Ibo-Player-v7v-vc34-d25e29f7a0d2.apk",
+          "sha256": "d25e29f7a0d28f40edb8e27aac8fd95f347d41f1ef8a92e65f23949991322297"
+        },
+        {
+          "versionName": "v7u",
+          "versionCode": 29,
+          "sizeBytes": 39158817,
+          "apkUrl": "https://eagerly-testily-moved-ratel.kitten.space/Alaa-Ibo-Player-v7u-vc29.apk",
+          "sha256": "74221ed13bb5367ca6f192afeff8afc9098f79e8f5df7b8dd0f70f9a1cb4f690"
+        }
+      ]
+    },
+    {
+      "id": "capplayer",
+      "nameAr": "CapPlayer 43 | تجربة التلفزيون",
+      "nameEn": "CapPlayer 43 | TV Test",
+      "packageName": "tv.cap.player.alaa",
+      "versionName": "3.0.0-panel.live43",
+      "versionCode": 43,
+      "sizeBytes": 102952860,
+      "descriptionAr": "نسخة تجريبية للتلفزيون — تشغيل Xtream والتفعيل وانتهاء الصلاحية وسحبها من لوحة علاء نجحوا على محاكي موبايل أندرويد حسب تقرير الاختبار. العرض الأفقي والتنقل بالريموت على التلفزيون لسا مو مجرّبين.",
+      "descriptionEn": "TV test build — Xtream playback, activation, expiry and revocation from Alaa's panel passed on an Android phone emulator per the test report. Landscape display and remote navigation on TV are not tested yet.",
+      "iconUrl": "https://alaa-mirsa.duckdns.org/alaa-store/icons/capplayer.png",
+      "apkUrl": "https://mirsa-app.mooo.com/downloads/CapPlayer-Alaa-live43-3c5a879c.apk",
+      "sha256": "3c5a879c365b5ccb59739e6e3ccf460aecb3245ef31412eaad8030bf6758f111",
+      "self": false,
+      "versions": [
+        {
+          "versionName": "3.0.0-panel.live43",
+          "versionCode": 43,
+          "sizeBytes": 102952860,
+          "apkUrl": "https://mirsa-app.mooo.com/downloads/CapPlayer-Alaa-live43-3c5a879c.apk",
+          "sha256": "3c5a879c365b5ccb59739e6e3ccf460aecb3245ef31412eaad8030bf6758f111",
+          "test": true,
+          "labelAr": "43 | تجربة التلفزيون",
+          "labelEn": "43 | TV test"
+        }
+      ]
+    }
+  ]
+}
