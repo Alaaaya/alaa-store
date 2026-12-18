@@ -1,0 +1,460 @@
+== Alaa Store emulator test 2026-12-18T10:11:24Z ==
+PASS: catalog served on http://127.0.0.1:8765/catalog.json
+device: sdk_gphone_x86_64 / API 30
+wm size before: Physical size: 1920x1080 / density: Physical density: 320
+wm size after: Physical size: 1920x1080 / density: Physical density: 320
+Failure [DELETE_FAILED_INTERNAL_ERROR]
+Failure [DELETE_FAILED_INTERNAL_ERROR]
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 3968 ms
+PASS: adb install AlaaStore-v1.apk
+store versionCode after install: 1
+
+Exception occurred while executing 'grant':
+java.lang.SecurityException: Permission android.permission.REQUEST_INSTALL_PACKAGES requested by com.alaa.store is not a changeable permission type
+	at com.android.server.pm.permission.BasePermission.enforceDeclaredUsedAndRuntimeOrDevelopment(BasePermission.java:451)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermissionInternal(PermissionManagerService.java:1457)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:1410)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2287)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:249)
+	at android.os.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:98)
+	at android.os.ShellCommand.exec(ShellCommand.java:44)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21646)
+	at android.os.Binder.shellCommand(Binder.java:929)
+	at android.os.Binder.onTransact(Binder.java:813)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4603)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:4305)
+	at android.os.Binder.execTransactInternal(Binder.java:1159)
+	at android.os.Binder.execTransact(Binder.java:1123)
+Uid mode: REQUEST_INSTALL_PACKAGES: allow
+REQUEST_INSTALL_PACKAGES: allow
+== phase 1: grid, D-pad, install testapp v1 ==
+Starting: Intent { cmp=com.alaa.store/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.alaa.store/.MainActivity
+TotalTime: 961
+WaitTime: 970
+Complete
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10585 bytes in 0.044s)
+PASS: store launches and loads catalog (phase 1)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10585 bytes in 0.043s)
+screenshot: ci/out/screenshots/01-grid.png (68000 bytes)
+screenshot: ci/out/screenshots/01b-dpad-right.png (69778 bytes)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.057s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: timed out (20s) waiting for text: الحزمة: com.alaa.testapp
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+D-pad path did not land on testapp details; falling back to tap-by-text
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 7.1 MB/s (5617 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+WARN: could not tap 'تطبيق الاختبار'
+FAIL: testapp details open
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+screenshot: ci/out/screenshots/02-details.png (77271 bytes)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+FAIL: details shows Install button (تثبيت)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.044s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+WARN: could not tap 'تثبيت'
+FAIL: tap Install button
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 7.1 MB/s (5617 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.044s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+WARN: com.alaa.testapp versionCode is '<not installed>', wanted 1
+FAIL: testapp installed at versionCode=1
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.1 MB/s (5617 bytes in 0.041s)
+screenshot: ci/out/screenshots/02b-installed.png (77442 bytes)
+== phase 2: catalog-phase2 -> update testapp to v2 ==
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "alaa-store",
+      "nameAr": "متجر علاء",
+      "nameEn": "Alaa Store",
+      "packageName": "com.alaa.store",
+      "versionName": "1.0.0",
+      "versionCode": 1,
+      "sizeBytes": 132267,
+      "descriptionAr": "متجر علاء نفسه — تحديث ذاتي للاختبار.",
+      "descriptionEn": "Alaa Store itself — self-update test entry.",
+      "iconUrl": "http://10.0.2.2:8765/store-icon.png",
+      "apkUrl": "http://10.0.2.2:8765/AlaaStore-v1.apk",
+      "sha256": "b16446549729058f08459aa242eaeae3543a4c325299dcca3f7322ecce029748",
+      "self": true
+    },
+    {
+      "id": "alaa-testapp",
+      "nameAr": "تطبيق الاختبار",
+      "nameEn": "Alaa Test App",
+      "packageName": "com.alaa.testapp",
+      "versionName": "2.0",
+      "versionCode": 2,
+      "sizeBytes": 8607,
+      "descriptionAr": "تطبيق وهمي لاختبار التثبيت والتحديث على المحاكي.",
+      "descriptionEn": "Dummy app for emulator install/update tests.",
+      "iconUrl": "http://10.0.2.2:8765/store-icon.png",
+      "apkUrl": "http://10.0.2.2:8765/TestApp-v2.apk",
+      "sha256": "7d00ae4cbaac10a1498f81fb82ca772d7cc91711a43ca85c1c7f68ac5d06f483",
+      "self": false
+    }
+  ]
+}
+Starting: Intent { cmp=com.alaa.store/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.alaa.store/.MainActivity
+TotalTime: 534
+WaitTime: 535
+Complete
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.045s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: timed out (90s) waiting for text: تطبيق الاختبار
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: could not tap 'تطبيق الاختبار'
+FAIL: open testapp details (phase 2)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+screenshot: ci/out/screenshots/03-update.png (73510 bytes)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+FAIL: update detected: Update button (تحديث) present
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: could not tap 'تحديث'
+FAIL: tap Update button (phase 2)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: com.alaa.testapp versionCode is '<not installed>', wanted 2
+FAIL: testapp updated to versionCode=2
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.5 MB/s (10410 bytes in 0.001s)
+screenshot: ci/out/screenshots/03b-updated.png (73246 bytes)
+== phase 3: catalog-badsha (v3 entry, zero SHA) must be refused ==
+Starting: Intent { cmp=com.alaa.store/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.alaa.store/.MainActivity
+TotalTime: 548
+WaitTime: 549
+Complete
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+WARN: timed out (90s) waiting for text: تطبيق الاختبار
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 15.2 MB/s (10410 bytes in 0.001s)
+WARN: could not tap 'تطبيق الاختبار'
+FAIL: open testapp details (bad-sha phase)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+FAIL: bad-sha entry offers Update (v3 > v2)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.8 MB/s (10410 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 14.1 MB/s (10410 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: could not tap 'تحديث'
+FAIL: tap Update button (bad-sha phase)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.6 MB/s (10410 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 11.9 MB/s (10410 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 10.5 MB/s (10410 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+WARN: timed out (90s) waiting for text: SHA-256
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.1 MB/s (10410 bytes in 0.001s)
+FAIL: hash-mismatch error dialog shown (contains SHA-256)
+screenshot: ci/out/screenshots/04-badsha.png (73931 bytes)
+FAIL: testapp still versionCode=2 after bad-SHA attempt (got '')
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10410 bytes in 0.042s)
+WARN: could not tap 'تمام'
+== phase 4: catalog-selfupdate -> store updates itself to v2 ==
+Starting: Intent { cmp=com.alaa.store/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.alaa.store/.MainActivity
+TotalTime: 507
+WaitTime: 518
+Complete
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 12.4 MB/s (10412 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+WARN: timed out (90s) waiting for text: تطبيق الاختبار
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 12.9 MB/s (10412 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10412 bytes in 0.041s)
+tap 'متجر علاء' at 664 217
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.3 MB/s (10413 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+WARN: timed out (30s) waiting for text: الحزمة: com.alaa.store
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+FAIL: open store self details
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+screenshot: ci/out/screenshots/05a-self-details.png (65453 bytes)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+FAIL: self-update offered: Update button (تحديث) on store entry
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+WARN: could not tap 'تحديث'
+FAIL: tap Update button (self-update)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 14.0 MB/s (10413 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.2 MB/s (10413 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.7 MB/s (10413 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 12.5 MB/s (10413 bytes in 0.001s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 13.2 MB/s (10413 bytes in 0.001s)
+WARN: com.alaa.store versionCode is '1', wanted 2
+FAIL: store self-updated to versionCode=2
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+Starting: Intent { cmp=com.alaa.store/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.alaa.store/.MainActivity
+TotalTime: 489
+WaitTime: 491
+Complete
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+WARN: timed out (90s) waiting for text: تطبيق الاختبار
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.041s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+/sdcard/window_dump.xml: 1 file pulled, 0 skipped. 0.2 MB/s (10413 bytes in 0.042s)
+screenshot: ci/out/screenshots/05-selfupdate.png (65296 bytes)
+FAIL: store still versionCode=2 after relaunch
+== RESULT: 3 passed, 18 failed ==
+total 648
+drwxr-xr-x 2 runner runner  4096 Dec 18 10:33 .
+drwxr-xr-x 6 runner runner  4096 Dec 18 10:33 ..
+-rw-r--r-- 1 runner runner 68000 Dec 18 10:11 01-grid.png
+-rw-r--r-- 1 runner runner 69778 Dec 18 10:11 01b-dpad-right.png
+-rw-r--r-- 1 runner runner 77271 Dec 18 10:12 02-details.png
+-rw-r--r-- 1 runner runner 77442 Dec 18 10:16 02b-installed.png
+-rw-r--r-- 1 runner runner 73510 Dec 18 10:18 03-update.png
+-rw-r--r-- 1 runner runner 73246 Dec 18 10:21 03b-updated.png
+-rw-r--r-- 1 runner runner 73931 Dec 18 10:25 04-badsha.png
+-rw-r--r-- 1 runner runner 65296 Dec 18 10:33 05-selfupdate.png
+-rw-r--r-- 1 runner runner 65453 Dec 18 10:27 05a-self-details.png
