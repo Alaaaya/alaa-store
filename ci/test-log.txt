@@ -1,0 +1,40 @@
+== manual test ==
+catalog -> catalog-phase1.json
+found 'تطبيق الاختبار'
+screenshot 01-grid.png 97977 bytes
+screenshot 01b-dpad-right.png 98966 bytes
+found 'com.alaa.testapp'
+screenshot 02-details.png 144599 bytes
+tap 'تثبيت' at 844,749
+tap 'تثبيت' at 844,749
+PASS com.alaa.testapp versionCode=1
+screenshot 02b-installed.png 17792 bytes
+catalog -> catalog-phase2.json
+found 'تطبيق الاختبار'
+tap 'تطبيق الاختبار' at 912,581
+found 'com.alaa.testapp'
+screenshot 03-update.png 148974 bytes
+tap 'تحديث' at 844,749
+tap 'تحديث' at 844,749
+PASS com.alaa.testapp versionCode=2
+screenshot 03b-updated.png 146999 bytes
+catalog -> catalog-badsha.json
+found 'تطبيق الاختبار'
+tap 'تطبيق الاختبار' at 912,581
+found 'com.alaa.testapp'
+tap 'تحديث' at 844,749
+found 'SHA-256'
+screenshot 04-badsha.png 142892 bytes
+PASS bad-sha rejected, testapp vc=2
+tap 'تمام' at 1293,665
+catalog -> catalog-selfupdate.json
+found 'متجر علاء'
+tap 'متجر علاء' at 368,581
+found 'com.alaa.store'
+screenshot 05a-self-details.png 148492 bytes
+tap 'تحديث' at 844,749
+PASS com.alaa.store versionCode=2
+found 'متجر علاء'
+screenshot 05-selfupdate.png 90247 bytes
+final store vc=2 testapp vc=2
+== manual test done ==
