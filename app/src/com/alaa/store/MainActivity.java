@@ -16,14 +16,18 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -46,13 +50,9 @@ import java.util.List;
  * Alaa Store — single-activity Android TV store.
  *
  * Screens are programmatic view trees swapped with setContentView():
- * loading / error / app grid / app details. Layout is always LTR (even in
- * Arabic) so D-pad order never flips; Arabic text still shapes RTL inside
- * its TextViews and is right-aligned in Arabic mode.
- *
- * Flow: fetch catalog JSON -> grid with Install/Update/Open states from
- * PackageManager -> details -> download APK with progress -> SHA-256 check
- * -> PackageInstaller session -> system confirmation -> refreshed states.
+ * loading / error / app grid / details / versions / queue / settings.
+ * Layout is always LTR so D-pad order never flips; Arabic text still shapes
+ * RTL inside its TextViews and is right-aligned in Arabic mode.
  */
 public final class MainActivity extends Activity implements InstallReceiver.Listener {
 
@@ -61,12 +61,15 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
     public static final String PREFS_NAME = "alaa_store";
     public static final String PREF_ARABIC = "arabic";
+    public static final String PREF_THEME = "theme";
 
     private static final int SCREEN_LOADING = 0;
     private static final int SCREEN_ERROR = 1;
     private static final int SCREEN_GRID = 2;
     private static final int SCREEN_DETAILS = 3;
     private static final int SCREEN_VERSIONS = 4;
+    private static final int SCREEN_QUEUE = 5;
+    private static final int SCREEN_SETTINGS = 6;
 
     private static final int STATE_INSTALL = 0;
     private static final int STATE_UPDATE = 1;
@@ -90,48 +93,69 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
     private int screen = SCREEN_LOADING;
     private int screenBeforeLoad = SCREEN_GRID;
-    private AppEntry currentEntry;      // entry shown on the details screen
-    private String focusedEntryId;      // grid focus to restore after rebuilds
+    private AppEntry currentEntry;
+    private String focusedEntryId;
 
-    private AppEntry busyEntry;         // entry downloading/verifying/installing
+    private AppEntry busyEntry;
     private int phase = PHASE_NONE;
     private ApkDownloader downloader;
     private long progressDone;
     private long progressTotal;
+    private final DownloadQueue downloadQueue = new DownloadQueue();
 
-    private AppEntry pendingInstallEntry; // waiting on unknown-sources grant
+    private String searchQuery = "";
+    private String gridTab = CatalogQuery.TAB_ALL;
+    private String gridCategory = CatalogQuery.CAT_ALL;
+    private String gridSort = CatalogQuery.SORT_NAME;
+    private boolean searchFieldFocused;
+    private boolean searchRebuild;
+    private int searchSelection;
+    private ProgressBar queueProgressBar;
+    private TextView queueProgressText;
+    private String queueProgressEntryId;
+
+    private AppEntry pendingInstallEntry;
     private boolean returnedFromSettings;
     private boolean hasPaused;
 
-    // Live detail-screen widgets (null when another screen is showing).
     private ProgressBar detailProgressBar;
     private TextView detailProgressText;
     private TextView detailStatusText;
     private Button detailCancelButton;
     private ScrollView gridScrollView;
+    private EditText searchField;
 
-    // ------------------------------------------------------------------ life
+    private final CatalogQuery.InstalledLookup installedLookup =
+            new CatalogQuery.InstalledLookup() {
+                @Override
+                public long installedVersionCode(String packageName) {
+                    return MainActivity.this.installedVersionCode(packageName);
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.BG));
-        getWindow().getDecorView().setBackgroundColor(Ui.BG);
         Ui.initFonts(this);
         iconLoader = new IconLoader(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        strings = new Strings(prefs.getBoolean(PREF_ARABIC, true)); // Arabic default
+        strings = new Strings(prefs.getBoolean(PREF_ARABIC, true));
+        Ui.applyTheme(prefs.getString(PREF_THEME, Ui.THEME_GOLD));
+        applyWindowChrome();
 
         InstallReceiver.setListener(this);
         loadCatalog();
     }
 
+    private void applyWindowChrome() {
+        getWindow().setBackgroundDrawable(new ColorDrawable(Ui.BG));
+        getWindow().getDecorView().setBackgroundColor(Ui.BG);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        // Returning from the unknown-sources settings screen: if the user
-        // granted the permission, continue the install they asked for.
         if (pendingInstallEntry != null && returnedFromSettings) {
             returnedFromSettings = false;
             AppEntry entry = pendingInstallEntry;
@@ -146,19 +170,19 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                                 || !currentEntry.id.equals(toInstall.id)) {
                             showDetails(baseEntry(toInstall));
                         }
-                        startDownload(toInstall);
+                        enqueueAndPump(toInstall);
                     }
                 });
                 return;
             }
             Toast.makeText(this, strings.unknownSourcesBody, Toast.LENGTH_LONG).show();
         }
-        // Refresh Install/Update/Open after returning from the installer
-        // confirmation, another app, or Settings. Skip while busy: the
-        // install receiver drives the UI then.
+        // Warm resume from HOME should not rebuild the whole grid: that
+        // extra view inflation showed up as a warm-start regression.
+        // Details/versions still refresh Install/Update/Open after installs.
         if (hasPaused && catalogLoaded && busyEntry == null
-                && (screen == SCREEN_GRID || screen == SCREEN_DETAILS
-                        || screen == SCREEN_VERSIONS)) {
+                && (screen == SCREEN_DETAILS || screen == SCREEN_VERSIONS
+                        || screen == SCREEN_QUEUE)) {
             rebuildCurrent();
         }
         hasPaused = false;
@@ -177,11 +201,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     }
 
     @Override
-    @SuppressWarnings("deprecation") // onBackPressed: still the simple route for a TV remote
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (screen == SCREEN_VERSIONS && currentEntry != null) {
             showDetails(currentEntry);
-        } else if (screen == SCREEN_DETAILS) {
+        } else if (screen == SCREEN_DETAILS || screen == SCREEN_QUEUE
+                || screen == SCREEN_SETTINGS) {
             showGrid();
         } else if (screen == SCREEN_GRID) {
             confirmExit();
@@ -218,11 +243,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                             catalogLoaded = true;
                             usingCache = false;
                             refreshCurrentEntryFromCatalog();
-                            screen = screenBeforeLoad == SCREEN_VERSIONS && currentEntry != null
-                                    ? SCREEN_VERSIONS
-                                    : screenBeforeLoad == SCREEN_DETAILS && currentEntry != null
-                                    ? SCREEN_DETAILS : SCREEN_GRID;
-                            rebuildCurrent();
+                            restoreScreenAfterLoad();
                         }
                     });
                 } catch (IOException e) {
@@ -234,7 +255,21 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         }, "catalog-fetch").start();
     }
 
-    /** Runs on the fetch thread. Falls back to cache, then to an error screen. */
+    private void restoreScreenAfterLoad() {
+        if (screenBeforeLoad == SCREEN_VERSIONS && currentEntry != null) {
+            screen = SCREEN_VERSIONS;
+        } else if (screenBeforeLoad == SCREEN_DETAILS && currentEntry != null) {
+            screen = SCREEN_DETAILS;
+        } else if (screenBeforeLoad == SCREEN_QUEUE) {
+            screen = SCREEN_QUEUE;
+        } else if (screenBeforeLoad == SCREEN_SETTINGS) {
+            screen = SCREEN_SETTINGS;
+        } else {
+            screen = SCREEN_GRID;
+        }
+        rebuildCurrent();
+    }
+
     private void onCatalogLoadFailed() {
         List<AppEntry> cached = null;
         String cachedJson = readCatalogCache();
@@ -251,13 +286,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             public void run() {
                 catalogLoadInFlight = false;
                 if (catalogLoaded) {
-                    // Refresh failed but we already have a list: keep it.
                     usingCache = true;
-                    screen = screenBeforeLoad == SCREEN_VERSIONS && currentEntry != null
-                            ? SCREEN_VERSIONS
-                            : screenBeforeLoad == SCREEN_DETAILS && currentEntry != null
-                            ? SCREEN_DETAILS : SCREEN_GRID;
-                    rebuildCurrent();
+                    restoreScreenAfterLoad();
                     Toast.makeText(MainActivity.this, strings.usingCacheNotice,
                             Toast.LENGTH_LONG).show();
                 } else if (fallback != null) {
@@ -274,7 +304,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         });
     }
 
-    /** The store's own entry is pinned first; catalog order kept otherwise. */
     private List<AppEntry> sortSelfFirst(List<AppEntry> entries) {
         List<AppEntry> sorted = new ArrayList<AppEntry>(entries.size());
         for (AppEntry e : entries) {
@@ -290,7 +319,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         return sorted;
     }
 
-    /** After a refresh, point the details screen at the fresh entry object. */
     private void refreshCurrentEntryFromCatalog() {
         if (currentEntry == null) {
             return;
@@ -315,7 +343,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             out.write(json.getBytes("UTF-8"));
             out.flush();
         } catch (IOException ignored) {
-            // Cache is best-effort; a failed write must not fail the load.
         } finally {
             Net.closeQuietly(out);
         }
@@ -348,18 +375,21 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
     // --------------------------------------------------------- shared chrome
 
-    /** Root column: charcoal bg, forced LTR, overscan-safe padding. */
     private LinearLayout rootLayout() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(Ui.BG);
-        root.setPadding(Ui.dp(this, 48), Ui.dp(this, 28), Ui.dp(this, 48), Ui.dp(this, 20));
+        root.setPadding(Ui.dp(this, 40), Ui.dp(this, 16), Ui.dp(this, 40), Ui.dp(this, 12));
         detailProgressBar = null;
         detailProgressText = null;
         detailStatusText = null;
         detailCancelButton = null;
         gridScrollView = null;
+        searchField = null;
+        queueProgressBar = null;
+        queueProgressText = null;
+        queueProgressEntryId = null;
         return root;
     }
 
@@ -371,12 +401,34 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Ui.text(this, "Alaa Store", 30f, Ui.GOLD, Ui.bold());
+        TextView title = Ui.text(this, "Alaa Store", 26f, Ui.GOLD, Ui.bold());
+        title.setGravity(Gravity.LEFT);
         TextView subtitle = Ui.text(this, "متجر علاء", 17f, Ui.TEXT_MUTED, Ui.medium());
-        titles.addView(title);
-        titles.addView(subtitle);
+        // Keep the Arabic subtitle under the Latin title. A MATCH_PARENT
+        // subtitle let RTL shaping park "متجر علاء" on the far right.
+        subtitle.setGravity(Gravity.LEFT);
+        titles.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        titles.addView(subtitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         header.addView(titles, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        header.addView(headerButton(strings.settings, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSettings();
+            }
+        }));
+        int open = downloadQueue.openCount();
+        String queueLabel = open > 0 ? strings.queue + " (" + open + ")" : strings.queue;
+        LinearLayout.LayoutParams qlp = headerBtnLp();
+        header.addView(headerButton(queueLabel, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showQueue();
+            }
+        }), qlp);
 
         Button languageButton = Ui.button(this, strings.languageToggle, false);
         languageButton.setContentDescription(strings.languageToggle);
@@ -386,22 +438,32 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 toggleLanguage();
             }
         });
-        header.addView(languageButton);
+        header.addView(languageButton, headerBtnLp());
 
         if (showRefresh) {
             Button refreshButton = Ui.button(this, strings.refresh, false);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = Ui.dp(this, 16);
             refreshButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     loadCatalog();
                 }
             });
-            header.addView(refreshButton, lp);
+            header.addView(refreshButton, headerBtnLp());
         }
         return header;
+    }
+
+    private LinearLayout.LayoutParams headerBtnLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.dp(this, 12);
+        return lp;
+    }
+
+    private Button headerButton(String label, View.OnClickListener click) {
+        Button b = Ui.button(this, label, false);
+        b.setOnClickListener(click);
+        return b;
     }
 
     private View buildNoticeBar() {
@@ -438,11 +500,10 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     private TextView buildFooter() {
         TextView footer = Ui.text(this, strings.footerHint, 14f, Ui.TEXT_MUTED, Ui.regular());
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, Ui.dp(this, 12), 0, 0);
+        footer.setPadding(0, Ui.dp(this, 6), 0, 0);
         return footer;
     }
 
-    /** Arabic text right-aligns, English left-aligns; containers stay LTR. */
     private void alignForLanguage(TextView tv) {
         if (strings.arabic) {
             tv.setGravity(Gravity.RIGHT);
@@ -458,9 +519,17 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             return;
         }
         view.post(new Runnable() {
+            int attempts;
+
             @Override
             public void run() {
-                view.requestFocus();
+                if (view.requestFocus() || view.isFocused()) {
+                    return;
+                }
+                attempts++;
+                if (attempts < 8 && view.isAttachedToWindow()) {
+                    view.postDelayed(this, 40);
+                }
             }
         });
     }
@@ -470,6 +539,14 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                 .edit().putBoolean(PREF_ARABIC, arabic).apply();
         strings = new Strings(arabic);
+        rebuildCurrent();
+    }
+
+    private void applyTheme(String id) {
+        Ui.applyTheme(id);
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit().putString(PREF_THEME, Ui.currentTheme()).apply();
+        applyWindowChrome();
         rebuildCurrent();
     }
 
@@ -488,6 +565,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 } else {
                     showGrid();
                 }
+                break;
+            case SCREEN_QUEUE:
+                showQueue();
+                break;
+            case SCREEN_SETTINGS:
+                showSettings();
                 break;
             case SCREEN_ERROR:
                 showError();
@@ -559,6 +642,19 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         requestFocusLater(retry);
     }
 
+    private List<AppEntry> visibleEntries() {
+        List<AppEntry> filtered = CatalogQuery.filter(
+                catalog, searchQuery, gridTab, gridCategory, installedLookup);
+        CatalogQuery.sort(filtered, gridSort, strings.arabic);
+        if (CatalogQuery.SORT_NAME.equals(gridSort)
+                && CatalogQuery.TAB_ALL.equals(gridTab)
+                && (searchQuery == null || searchQuery.trim().length() == 0)
+                && CatalogQuery.CAT_ALL.equals(gridCategory)) {
+            return sortSelfFirst(filtered);
+        }
+        return filtered;
+    }
+
     private void showGrid() {
         screen = SCREEN_GRID;
         LinearLayout root = rootLayout();
@@ -566,37 +662,64 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         if (usingCache) {
             root.addView(buildNoticeBar());
         }
+        root.addView(buildBrowseBar());
 
         if (catalog.isEmpty()) {
-            LinearLayout center = new LinearLayout(this);
-            center.setOrientation(LinearLayout.VERTICAL);
-            center.setGravity(Gravity.CENTER);
-            TextView empty = Ui.text(this, strings.noApps, 20f, Ui.TEXT, Ui.medium());
-            empty.setGravity(Gravity.CENTER);
-            center.addView(empty);
-            Button retry = Ui.button(this, strings.retry, true);
-            LinearLayout.LayoutParams retryLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            retryLp.topMargin = Ui.dp(this, 28);
-            retry.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    loadCatalog();
-                }
-            });
-            center.addView(retry, retryLp);
-            root.addView(center, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(emptyCenter(strings.noApps, true));
             root.addView(buildFooter());
             setContentView(root);
-            requestFocusLater(retry);
             return;
         }
 
-        // Column count from the real display width in dp (TV densities vary).
+        List<AppEntry> visible = visibleEntries();
+        if (visible.isEmpty()) {
+            String msg = strings.searchEmpty;
+            if (CatalogQuery.TAB_UPDATES.equals(gridTab)
+                    && (searchQuery == null || searchQuery.trim().length() == 0)) {
+                msg = strings.updatesEmpty;
+            } else if (CatalogQuery.TAB_INSTALLED.equals(gridTab)
+                    && (searchQuery == null || searchQuery.trim().length() == 0)) {
+                msg = strings.installedEmpty;
+            }
+            LinearLayout empty = emptyCenter(msg, false);
+            if (searchQuery != null && searchQuery.trim().length() > 0) {
+                Button clear = Ui.button(this, strings.searchClear, true);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = Ui.dp(this, 20);
+                clear.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        searchQuery = "";
+                        showGrid();
+                    }
+                });
+                empty.addView(clear, lp);
+                root.addView(empty, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                root.addView(buildFooter());
+                setContentView(root);
+                // Keep the caret in the search field while the user is typing.
+                // Focusing Clear here dropped every character after the first.
+                if (searchFieldFocused && searchField != null) {
+                    restoreSearchFocus();
+                } else {
+                    searchRebuild = false;
+                    requestFocusLater(clear);
+                }
+                return;
+            }
+            root.addView(empty, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(buildFooter());
+            setContentView(root);
+            requestFocusLater(searchField);
+            return;
+        }
+
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float widthDp = dm.widthPixels / dm.density;
-        float availableDp = widthDp - 96f; // 48dp overscan padding each side
+        float availableDp = widthDp - 96f;
         int columns = (int) (availableDp / 215f);
         if (columns < 2) columns = 2;
         if (columns > 6) columns = 6;
@@ -606,7 +729,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         scroll.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
+        scroll.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 8));
         gridScrollView = scroll;
 
         GridLayout grid = new GridLayout(this);
@@ -616,7 +739,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
         View firstCard = null;
         View focusCard = null;
-        for (final AppEntry entry : catalog) {
+        for (final AppEntry entry : visible) {
             View card = makeCard(entry, cardWidthPx);
             grid.addView(card);
             if (firstCard == null) {
@@ -632,29 +755,262 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(buildFooter());
         setContentView(root);
-        requestFocusLater(focusCard != null ? focusCard : firstCard);
+        if (searchFieldFocused && searchField != null) {
+            restoreSearchFocus();
+        } else {
+            searchRebuild = false;
+            requestFocusLater(focusCard != null ? focusCard : firstCard);
+        }
+    }
+
+    private void restoreSearchFocus() {
+        final EditText field = searchField;
+        if (field == null) {
+            searchRebuild = false;
+            return;
+        }
+        final int selection = searchSelection;
+        field.post(new Runnable() {
+            @Override
+            public void run() {
+                field.requestFocus();
+                int end = field.getText() != null ? field.getText().length() : 0;
+                int at = selection < 0 ? end : Math.min(selection, end);
+                field.setSelection(at);
+                searchRebuild = false;
+            }
+        });
+    }
+
+    private LinearLayout emptyCenter(String message, boolean withRetry) {
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
+        TextView empty = Ui.text(this, message, 20f, Ui.TEXT, Ui.medium());
+        empty.setGravity(Gravity.CENTER);
+        center.addView(empty);
+        if (withRetry) {
+            Button retry = Ui.button(this, strings.retry, true);
+            LinearLayout.LayoutParams retryLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            retryLp.topMargin = Ui.dp(this, 28);
+            retry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadCatalog();
+                }
+            });
+            center.addView(retry, retryLp);
+            requestFocusLater(retry);
+        }
+        return center;
+    }
+
+    private View buildBrowseBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.topMargin = Ui.dp(this, 12);
+        bar.setLayoutParams(barLp);
+
+        searchField = new EditText(this);
+        searchField.setHint(strings.searchHint);
+        searchField.setText(searchQuery);
+        searchField.setTextColor(Ui.TEXT);
+        searchField.setHintTextColor(Ui.TEXT_MUTED);
+        searchField.setTextSize(18f);
+        searchField.setTypeface(Ui.medium());
+        searchField.setSingleLine(true);
+        searchField.setFocusable(true);
+        searchField.setFocusableInTouchMode(true);
+        searchField.setBackground(Ui.focusableBackground(this, Ui.CARD, Ui.CARD_FOCUSED, 12f));
+        searchField.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        searchField.setMinHeight(Ui.dp(this, 44));
+        if (strings.arabic) {
+            searchField.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        } else {
+            searchField.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        }
+        searchField.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                // Rebuilding the grid detaches this field and would otherwise
+                // clear the flag before the replacement field is focused.
+                if (!hasFocus && searchRebuild) {
+                    return;
+                }
+                searchFieldFocused = hasFocus;
+            }
+        });
+        searchField.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                String next = s != null ? s.toString() : "";
+                if (next.equals(searchQuery)) {
+                    return;
+                }
+                searchQuery = next;
+                searchFieldFocused = true;
+                searchRebuild = true;
+                if (searchField != null) {
+                    searchSelection = searchField.getSelectionEnd();
+                    searchField.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (screen == SCREEN_GRID) {
+                                showGrid();
+                            }
+                        }
+                    });
+                }
+            }
+        });
+        bar.addView(searchField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        bar.addView(chipRow(tabChips()), chipRowLp());
+        LinearLayout filters = chipLine();
+        LinearLayout cats = categoryChips();
+        for (int i = 0; i < cats.getChildCount(); i++) {
+            View child = cats.getChildAt(i);
+            cats.removeView(child);
+            filters.addView(child);
+            i--;
+        }
+        TextView sortLab = Ui.text(this, strings.sortLabel, 15f, Ui.TEXT_MUTED, Ui.medium());
+        sortLab.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), 0);
+        filters.addView(sortLab);
+        LinearLayout sorts = sortChips();
+        // skip the sort label already added by sortChips()
+        for (int i = 1; i < sorts.getChildCount(); i++) {
+            View child = sorts.getChildAt(i);
+            sorts.removeView(child);
+            filters.addView(child);
+            i--;
+        }
+        bar.addView(chipRow(filters), chipRowLp());
+        return bar;
+    }
+
+    private LinearLayout.LayoutParams chipRowLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 8);
+        return lp;
+    }
+
+    private HorizontalScrollView chipRow(LinearLayout row) {
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        hsv.addView(row);
+        return hsv;
+    }
+
+    private LinearLayout tabChips() {
+        LinearLayout row = chipLine();
+        int updates = CatalogQuery.updateCount(catalog, installedLookup);
+        row.addView(chip(strings.tabAll, CatalogQuery.TAB_ALL.equals(gridTab), new Runnable() {
+            @Override public void run() { gridTab = CatalogQuery.TAB_ALL; showGrid(); }
+        }));
+        String updatesLabel = strings.tabUpdates + " (" + updates + ")";
+        row.addView(chip(updatesLabel, CatalogQuery.TAB_UPDATES.equals(gridTab), new Runnable() {
+            @Override public void run() { gridTab = CatalogQuery.TAB_UPDATES; showGrid(); }
+        }));
+        row.addView(chip(strings.tabInstalled, CatalogQuery.TAB_INSTALLED.equals(gridTab), new Runnable() {
+            @Override public void run() { gridTab = CatalogQuery.TAB_INSTALLED; showGrid(); }
+        }));
+        if (updates > 0) {
+            row.addView(chip(strings.updateAll, false, new Runnable() {
+                @Override public void run() { updateAll(); }
+            }));
+        }
+        return row;
+    }
+
+    private LinearLayout categoryChips() {
+        LinearLayout row = chipLine();
+        List<String> ids = CatalogQuery.categoryIds(catalog);
+        for (int i = 0; i < ids.size(); i++) {
+            final String id = ids.get(i);
+            row.addView(chip(strings.categoryName(id), id.equals(gridCategory), new Runnable() {
+                @Override public void run() { gridCategory = id; showGrid(); }
+            }));
+        }
+        return row;
+    }
+
+    private LinearLayout sortChips() {
+        LinearLayout row = chipLine();
+        TextView label = Ui.text(this, strings.sortLabel, 16f, Ui.TEXT_MUTED, Ui.medium());
+        label.setPadding(0, Ui.dp(this, 10), Ui.dp(this, 12), 0);
+        row.addView(label);
+        final String[] sorts = new String[]{
+                CatalogQuery.SORT_NAME, CatalogQuery.SORT_NEWEST, CatalogQuery.SORT_SIZE
+        };
+        for (int i = 0; i < sorts.length; i++) {
+            final String id = sorts[i];
+            row.addView(chip(strings.sortLabelFor(id), id.equals(gridSort), new Runnable() {
+                @Override public void run() { gridSort = id; showGrid(); }
+            }));
+        }
+        return row;
+    }
+
+    private LinearLayout chipLine() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    private Button chip(String label, boolean selected, final Runnable action) {
+        Button b = Ui.button(this, label, selected);
+        b.setMinWidth(Ui.dp(this, 88));
+        b.setMinimumWidth(Ui.dp(this, 88));
+        b.setMinHeight(Ui.dp(this, 40));
+        b.setMinimumHeight(Ui.dp(this, 40));
+        b.setTextSize(15f);
+        b.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Ui.dp(this, 10);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                searchFieldFocused = false;
+                action.run();
+            }
+        });
+        return b;
     }
 
     private View makeCard(final AppEntry entry, int cardWidthPx) {
-        LinearLayout card = new LinearLayout(this);
+        LinearLayout card = new Ui.FocusLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 16));
+        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         card.setBackground(Ui.focusableBackground(this, Ui.CARD, Ui.CARD_FOCUSED, 16f));
         Ui.makeFocusable(card);
         card.setContentDescription(strings.appName(entry));
 
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = cardWidthPx;
-        lp.height = Ui.dp(this, 292);
+        lp.height = Ui.dp(this, 248);
         int margin = Ui.dp(this, 8);
         lp.setMargins(margin, margin, margin, margin);
         card.setLayoutParams(lp);
 
-        card.addView(iconTile(entry, 104));
+        card.addView(iconTile(entry, 72));
 
-        TextView name = Ui.text(this, strings.appName(entry), 20f, Ui.TEXT, Ui.medium());
+        TextView name = Ui.text(this, strings.appName(entry), 18f, Ui.TEXT, Ui.medium());
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -687,7 +1043,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         installedView.setEllipsize(TextUtils.TruncateAt.END);
         card.addView(installedView);
 
-        // Status badge (+ self marker for the store's own entry).
         LinearLayout badges = new LinearLayout(this);
         badges.setOrientation(LinearLayout.HORIZONTAL);
         badges.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -709,7 +1064,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             @Override
             public void onClick(View v) {
                 focusedEntryId = entry.id;
-                showDetails(entry);
+                if (CatalogQuery.TAB_INSTALLED.equals(gridTab)
+                        && stateFor(entry) == STATE_OPEN) {
+                    openApp(entry);
+                } else {
+                    showDetails(entry);
+                }
             }
         });
         card.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -719,7 +1079,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                     return;
                 }
                 focusedEntryId = entry.id;
-                // Keep the focused card fully on screen while D-padding.
+                searchFieldFocused = false;
                 final ScrollView scroll = gridScrollView;
                 if (scroll != null) {
                     scroll.post(new Runnable() {
@@ -735,7 +1095,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         return card;
     }
 
-    /** Icon with a gold initial-letter placeholder behind it while loading. */
     private FrameLayout iconTile(AppEntry entry, int sizeDp) {
         FrameLayout frame = new FrameLayout(this);
         int sizePx = Ui.dp(this, sizeDp);
@@ -763,15 +1122,22 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     }
 
     private TextView statusBadge(AppEntry entry) {
+        DownloadQueue.Item item = downloadQueue.find(entry.id);
+        if (item != null && !item.isFinished()) {
+            if (item.state == DownloadQueue.QUEUED) {
+                return Ui.badge(this, strings.queueQueued, Ui.CARD_FOCUSED, Ui.GOLD);
+            }
+            return Ui.badge(this, phaseLabel(), Ui.GOLD, Ui.TEXT_ON_GOLD);
+        }
         if (busyEntry != null && busyEntry.id.equals(entry.id)) {
             return Ui.badge(this, phaseLabel(), Ui.GOLD, Ui.TEXT_ON_GOLD);
         }
         int state = stateFor(entry);
         if (state == STATE_OPEN) {
-            return Ui.badge(this, strings.open, Ui.GREEN, Ui.TEXT);
+            return Ui.badge(this, strings.open, Ui.GREEN, Ui.BADGE_ON_GREEN);
         }
         if (state == STATE_UPDATE) {
-            return Ui.badge(this, strings.update, 0xFFD98E2B, Ui.TEXT_ON_GOLD);
+            return Ui.badge(this, strings.update, Ui.UPDATE_FILL, Ui.BADGE_ON_UPDATE);
         }
         return Ui.badge(this, strings.install, Ui.GOLD, Ui.TEXT_ON_GOLD);
     }
@@ -810,7 +1176,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         content.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         content.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
 
-        // Left column: big icon + status badge. Always on the left (LTR).
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
         left.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -834,7 +1199,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         content.addView(left, new LinearLayout.LayoutParams(
                 Ui.dp(this, 264), ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Right column: name, meta, description, actions, progress.
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(
@@ -888,14 +1252,24 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             right.addView(desc);
         }
 
-        // Status line for errors / confirm prompts.
+        String whatsNew = whatsNewText(entry, state);
+        if (whatsNew.length() > 0) {
+            TextView heading = Ui.text(this, strings.whatsNew, 18f, Ui.GOLD, Ui.bold());
+            alignForLanguage(heading);
+            heading.setPadding(0, Ui.dp(this, 16), 0, 0);
+            right.addView(heading);
+            TextView body = Ui.text(this, whatsNew, 17f, Ui.TEXT, Ui.regular());
+            alignForLanguage(body);
+            body.setPadding(0, Ui.dp(this, 6), 0, 0);
+            right.addView(body);
+        }
+
         detailStatusText = Ui.text(this, "", 16f, Ui.GOLD_LIGHT, Ui.medium());
         alignForLanguage(detailStatusText);
         detailStatusText.setPadding(0, Ui.dp(this, 18), 0, 0);
         detailStatusText.setVisibility(View.GONE);
         right.addView(detailStatusText);
 
-        // Download progress: bar + "xx% • downloaded MB / total MB".
         detailProgressBar = new ProgressBar(this, null,
                 android.R.attr.progressBarStyleHorizontal);
         detailProgressBar.setMax(100);
@@ -915,7 +1289,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         detailProgressText.setVisibility(View.GONE);
         right.addView(detailProgressText);
 
-        // Actions row: primary, cancel (while downloading), back. LTR order.
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -924,23 +1297,39 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         actionsLp.topMargin = Ui.dp(this, 28);
         actions.setLayoutParams(actionsLp);
 
-        boolean busyThis = busyEntry != null && busyEntry.id.equals(entry.id);
-        boolean busyOther = busyEntry != null && !busyThis;
+        DownloadQueue.Item qItem = downloadQueue.find(entry.id);
+        boolean busyThis = (busyEntry != null && busyEntry.id.equals(entry.id))
+                || (qItem != null && qItem.isActive());
+        boolean queuedThis = qItem != null && qItem.state == DownloadQueue.QUEUED;
+        boolean failedThis = qItem != null && qItem.state == DownloadQueue.FAILED;
 
         String primaryLabel = state == STATE_OPEN ? strings.open
                 : state == STATE_UPDATE ? strings.update : strings.install;
-        final Button primary = Ui.button(this, busyThis ? phaseLabel() : primaryLabel, true);
-        primary.setEnabled(!busyThis && !busyOther);
+        if (busyThis) {
+            primaryLabel = phaseLabel();
+        } else if (queuedThis) {
+            primaryLabel = strings.queueQueued;
+        } else if (failedThis) {
+            primaryLabel = strings.retryDownload;
+        }
+        final Button primary = Ui.button(this, primaryLabel, true);
+        primary.setEnabled(!busyThis && !queuedThis);
         primary.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                primaryAction(entry);
+                if (failedThis) {
+                    downloadQueue.retry(entry.id);
+                    pumpQueue();
+                    showDetails(entry);
+                } else {
+                    primaryAction(entry);
+                }
             }
         });
         actions.addView(primary);
 
         detailCancelButton = null;
-        if (busyThis && phase == PHASE_DOWNLOADING) {
+        if ((busyThis && phase == PHASE_DOWNLOADING) || queuedThis) {
             detailCancelButton = Ui.button(this, strings.cancel, false);
             LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -948,11 +1337,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             detailCancelButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (downloader != null) {
-                        downloader.cancel();
-                    }
-                    v.setEnabled(false);
-                    ((Button) v).setText(strings.cancelling);
+                    cancelQueueItem(entry.id);
                 }
             });
             actions.addView(detailCancelButton, cancelLp);
@@ -971,12 +1356,11 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         actions.addView(back, backLp);
         right.addView(actions);
 
-        // Versions button, under the actions row. Everything else unchanged.
         Button versionsButton = Ui.button(this, strings.versions, false);
         LinearLayout.LayoutParams versionsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         versionsLp.topMargin = Ui.dp(this, 16);
-        versionsButton.setEnabled(!busyThis && !busyOther);
+        versionsButton.setEnabled(!busyThis);
         versionsButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -985,8 +1369,10 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         });
         right.addView(versionsButton, versionsLp);
 
-        if (busyOther) {
-            setDetailStatus(strings.alreadyDownloading, Ui.GOLD_LIGHT);
+        if (queuedThis) {
+            setDetailStatus(strings.queueQueued, Ui.GOLD_LIGHT);
+        } else if (failedThis) {
+            setDetailStatus(strings.queueFailed, Ui.DANGER_TEXT);
         }
 
         content.addView(right, rightLp);
@@ -1005,9 +1391,18 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         }
     }
 
-    // --------------------------------------------------------- versions list
+    /** Changelog from catalog if present; else description when an update exists. */
+    private String whatsNewText(AppEntry entry, int state) {
+        String changelog = strings.changelog(entry);
+        if (changelog.length() > 0) {
+            return changelog;
+        }
+        if (state == STATE_UPDATE) {
+            return strings.description(entry);
+        }
+        return "";
+    }
 
-    /** Catalog entry for this id (details always show the stable entry). */
     private AppEntry baseEntry(AppEntry entry) {
         for (AppEntry e : catalog) {
             if (e.id.equals(entry.id)) {
@@ -1048,7 +1443,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         long installedCode = installedVersionCode(entry.packageName);
         View firstRow = null;
         for (final AppEntry.Version version : entry.versionsNewestFirst()) {
-            LinearLayout row = new LinearLayout(this);
+            LinearLayout row = new Ui.FocusLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1081,7 +1476,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
             if (version.test) {
                 TextView test = Ui.badge(this, strings.testBadge,
-                        0xFFD98E2B, Ui.TEXT_ON_GOLD);
+                        Ui.UPDATE_FILL, Ui.BADGE_ON_UPDATE);
                 LinearLayout.LayoutParams testLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1090,7 +1485,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             }
             if (installedCode >= 0 && version.versionCode == installedCode) {
                 TextView installed = Ui.badge(this, strings.installedVersionLabel,
-                        Ui.GREEN, Ui.TEXT);
+                        Ui.GREEN, Ui.BADGE_ON_GREEN);
                 LinearLayout.LayoutParams installedLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1101,13 +1496,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    if (busyEntry != null) {
-                        Toast.makeText(MainActivity.this,
-                                strings.alreadyDownloading, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    // Same download -> SHA-256 -> installer flow as the
-                    // primary button, for the chosen version.
                     startInstallFlow(entry.withVersion(version));
                 }
             });
@@ -1138,9 +1526,249 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         requestFocusLater(firstRow != null ? firstRow : back);
     }
 
+    private void showQueue() {
+        screen = SCREEN_QUEUE;
+        LinearLayout root = rootLayout();
+        root.addView(buildHeader(true));
+
+        TextView title = Ui.text(this, strings.queueTitle, 28f, Ui.TEXT, Ui.bold());
+        alignForLanguage(title);
+        title.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
+        root.addView(title);
+
+        List<DownloadQueue.Item> items = downloadQueue.snapshot();
+        if (items.isEmpty()) {
+            root.addView(emptyCenter(strings.queueEmpty, false),
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            Button back = Ui.button(this, strings.back, false);
+            back.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showGrid(); }
+            });
+            root.addView(back);
+            root.addView(buildFooter());
+            setContentView(root);
+            requestFocusLater(back);
+            return;
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        View first = null;
+        for (final DownloadQueue.Item item : items) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14));
+            row.setBackground(Ui.focusableBackground(this, Ui.CARD, Ui.CARD_FOCUSED, 14f));
+            Ui.makeFocusable(row);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.bottomMargin = Ui.dp(this, 10);
+            row.setLayoutParams(rowLp);
+
+            TextView name = Ui.text(this, strings.appName(item.entry), 20f, Ui.TEXT, Ui.medium());
+            alignForLanguage(name);
+            row.addView(name);
+            TextView state = Ui.text(this, queueStateLabel(item), 16f, Ui.GOLD_LIGHT, Ui.regular());
+            alignForLanguage(state);
+            row.addView(state);
+            if (item.state == DownloadQueue.DOWNLOADING) {
+                queueProgressText = state;
+                queueProgressEntryId = item.entry.id;
+            }
+
+            if (item.state == DownloadQueue.DOWNLOADING) {
+                ProgressBar bar = new ProgressBar(this, null,
+                        android.R.attr.progressBarStyleHorizontal);
+                bar.setMax(100);
+                bar.setProgress(item.percent());
+                bar.setProgressTintList(ColorStateList.valueOf(Ui.GOLD));
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 10));
+                blp.topMargin = Ui.dp(this, 8);
+                row.addView(bar, blp);
+                queueProgressBar = bar;
+            }
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            // Installing has already handed the APK to PackageInstaller.
+            // Cancel stays available through download and SHA-256 verification.
+            if (!item.isFinished() && item.state != DownloadQueue.INSTALLING) {
+                Button cancel = Ui.button(this, strings.cancel, false);
+                cancel.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        cancelQueueItem(item.entry.id);
+                        showQueue();
+                    }
+                });
+                actions.addView(cancel);
+            }
+            if (item.state == DownloadQueue.FAILED) {
+                Button retry = Ui.button(this, strings.retryDownload, true);
+                retry.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        downloadQueue.retry(item.entry.id);
+                        pumpQueue();
+                        showQueue();
+                    }
+                });
+                actions.addView(retry);
+            }
+            if (actions.getChildCount() > 0) {
+                row.addView(actions);
+            }
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    showDetails(baseEntry(item.entry));
+                }
+            });
+            list.addView(row);
+            if (first == null) {
+                first = row;
+            }
+        }
+        scroll.addView(list);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout footerActions = new LinearLayout(this);
+        footerActions.setOrientation(LinearLayout.HORIZONTAL);
+        Button clear = Ui.button(this, strings.clearFinished, false);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                downloadQueue.clearFinished();
+                showQueue();
+            }
+        });
+        footerActions.addView(clear);
+        Button back = Ui.button(this, strings.back, false);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.leftMargin = Ui.dp(this, 12);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showGrid(); }
+        });
+        footerActions.addView(back, blp);
+        root.addView(footerActions);
+        root.addView(buildFooter());
+        setContentView(root);
+        requestFocusLater(first);
+    }
+
+    private String queueStateLabel(DownloadQueue.Item item) {
+        if (item.state == DownloadQueue.QUEUED) {
+            return strings.queueQueued;
+        }
+        if (item.state == DownloadQueue.DOWNLOADING) {
+            return strings.downloading + "  " + item.percent() + "%";
+        }
+        if (item.state == DownloadQueue.VERIFYING) {
+            return strings.verifying;
+        }
+        if (item.state == DownloadQueue.INSTALLING) {
+            return strings.installing;
+        }
+        if (item.state == DownloadQueue.DONE) {
+            return strings.queueDone;
+        }
+        if (item.state == DownloadQueue.FAILED) {
+            return strings.queueFailed;
+        }
+        return strings.downloadCancelled;
+    }
+
+    private void showSettings() {
+        screen = SCREEN_SETTINGS;
+        LinearLayout root = rootLayout();
+        root.addView(buildHeader(false));
+
+        TextView title = Ui.text(this, strings.settings, 28f, Ui.TEXT, Ui.bold());
+        alignForLanguage(title);
+        title.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 12));
+        root.addView(title);
+
+        // Keep language, every theme, and Back on one 1080p screen. A single
+        // vertical stack clipped High Contrast, Ocean, and Back below the fold.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        list.setGravity(strings.arabic ? Gravity.RIGHT : Gravity.LEFT);
+
+        TextView lang = Ui.text(this, strings.languageLabel, 18f, Ui.TEXT_MUTED, Ui.medium());
+        alignForLanguage(lang);
+        list.addView(lang, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button langBtn = Ui.button(this, strings.languageToggle, true);
+        langBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleLanguage(); }
+        });
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        langLp.topMargin = Ui.dp(this, 8);
+        langLp.bottomMargin = Ui.dp(this, 16);
+        list.addView(langBtn, langLp);
+
+        TextView theme = Ui.text(this, strings.themeLabel, 18f, Ui.TEXT_MUTED, Ui.medium());
+        alignForLanguage(theme);
+        list.addView(theme, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        GridLayout themes = new GridLayout(this);
+        themes.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        themes.setColumnCount(3);
+        themes.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        String[] ids = Ui.themeIds();
+        View first = langBtn;
+        for (int i = 0; i < ids.length; i++) {
+            final String id = ids[i];
+            boolean selected = id.equals(Ui.currentTheme());
+            Button b = Ui.button(this, strings.themeName(id), selected);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.setMargins(0, Ui.dp(this, 10), Ui.dp(this, 12), 0);
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { applyTheme(id); }
+            });
+            themes.addView(b);
+            if (selected) {
+                first = b;
+            }
+        }
+        // GridLayout fills MATCH_PARENT and packs buttons from the left, so
+        // Arabic labels on the right would sit apart from the theme chips.
+        // WRAP_CONTENT lets the parent RIGHT gravity keep the grid with them.
+        LinearLayout.LayoutParams themesLp = new LinearLayout.LayoutParams(
+                strings.arabic ? ViewGroup.LayoutParams.WRAP_CONTENT
+                        : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        themesLp.gravity = strings.arabic ? Gravity.RIGHT : Gravity.LEFT;
+        list.addView(themes, themesLp);
+
+        Button back = Ui.button(this, strings.back, false);
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        backLp.topMargin = Ui.dp(this, 18);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showGrid(); }
+        });
+        list.addView(back, backLp);
+        scroll.addView(list);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(buildFooter());
+        setContentView(root);
+        requestFocusLater(first);
+    }
+
     // ------------------------------------------------------ installed states
 
-    /** Installed versionCode, or -1 when the package is not installed. */
     private long installedVersionCode(String packageName) {
         try {
             PackageInfo info = getPackageManager().getPackageInfo(packageName, 0);
@@ -1161,7 +1789,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 return info.versionName;
             }
         } catch (PackageManager.NameNotFoundException ignored) {
-            // Fall through to the code.
         }
         return String.valueOf(installedCode);
     }
@@ -1171,7 +1798,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         if (installed < 0) {
             return STATE_INSTALL;
         }
-        if (entry.versionCode > installed) {
+        if (UpdateCheck.updateAvailable(entry.versionCode, installed)) {
             return STATE_UPDATE;
         }
         return STATE_OPEN;
@@ -1180,10 +1807,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     // -------------------------------------------------------------- actions
 
     private void primaryAction(AppEntry entry) {
-        if (busyEntry != null) {
-            Toast.makeText(this, strings.alreadyDownloading, Toast.LENGTH_SHORT).show();
-            return;
-        }
         if (stateFor(entry) == STATE_OPEN) {
             openApp(entry);
         } else {
@@ -1233,7 +1856,64 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                     .show();
             return;
         }
-        startDownload(entry);
+        enqueueAndPump(entry);
+    }
+
+    private void updateAll() {
+        List<AppEntry> updates = CatalogQuery.updatesForQueue(
+                catalog, installedLookup, getPackageName());
+        if (updates.isEmpty()) {
+            Toast.makeText(this, strings.updatesEmpty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!Installer.canInstall(this)) {
+            startInstallFlow(updates.get(0));
+            return;
+        }
+        for (int i = 0; i < updates.size(); i++) {
+            downloadQueue.enqueue(updates.get(i));
+        }
+        pumpQueue();
+        showQueue();
+    }
+
+    private void enqueueAndPump(AppEntry entry) {
+        DownloadQueue.Item existing = downloadQueue.findOpen(entry.id);
+        if (existing != null) {
+            Toast.makeText(this, strings.alreadyDownloading, Toast.LENGTH_SHORT).show();
+            rebuildCurrent();
+            return;
+        }
+        downloadQueue.enqueue(entry);
+        if (downloadQueue.active() != null) {
+            Toast.makeText(this, strings.queuedToast, Toast.LENGTH_SHORT).show();
+        }
+        pumpQueue();
+        rebuildCurrent();
+    }
+
+    private void pumpQueue() {
+        if (busyEntry != null) {
+            return;
+        }
+        DownloadQueue.Item next = downloadQueue.startNext();
+        if (next != null) {
+            startDownload(next.entry);
+        }
+    }
+
+    private void cancelQueueItem(String entryId) {
+        DownloadQueue.Item item = downloadQueue.findOpen(entryId);
+        if (item == null) {
+            return;
+        }
+        if (item.isActive() && downloader != null && busyEntry != null
+                && busyEntry.id.equals(entryId)) {
+            downloader.cancel();
+        } else {
+            downloadQueue.cancel(entryId);
+            rebuildCurrent();
+        }
     }
 
     private void openUnknownSourcesSettings() {
@@ -1245,9 +1925,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 startActivity(intent);
                 return;
             } catch (ActivityNotFoundException ignored) {
-                // Fall through to the generic settings screen.
             } catch (RuntimeException ignored) {
-                // Fall through to the generic settings screen.
             }
         }
         try {
@@ -1262,22 +1940,19 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     // --------------------------------------------------- download + install
 
     private void startDownload(final AppEntry entry) {
-        if (busyEntry != null) {
-            Toast.makeText(this, strings.alreadyDownloading, Toast.LENGTH_SHORT).show();
-            return;
-        }
         busyEntry = entry;
         phase = PHASE_DOWNLOADING;
         progressDone = 0;
         progressTotal = entry.sizeBytes;
         downloader = new ApkDownloader();
+        downloadQueue.mark(entry.id, DownloadQueue.DOWNLOADING, null);
         final ApkDownloader activeDownloader = downloader;
 
         if (currentEntry != null && currentEntry.id.equals(entry.id)
                 && (screen == SCREEN_DETAILS || screen == SCREEN_VERSIONS)) {
-            // Progress lives on the details screen (stable entry shown,
-            // even when a specific older/test version is downloading).
             showDetails(baseEntry(entry));
+        } else if (screen == SCREEN_QUEUE) {
+            showQueue();
         }
 
         new Thread(new Runnable() {
@@ -1291,6 +1966,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                                 if (total > 0) {
                                     progressTotal = total;
                                 }
+                                downloadQueue.progress(entry.id, downloaded, total);
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
@@ -1302,6 +1978,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                             @Override
                             public void onVerifying() {
                                 phase = PHASE_VERIFYING;
+                                downloadQueue.mark(entry.id, DownloadQueue.VERIFYING, null);
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
@@ -1312,10 +1989,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
                             @Override
                             public void onSuccess(final File apkFile) {
-                                // Hash already verified by the downloader.
-                                // Stream into a PackageInstaller session on
-                                // this same background thread.
                                 phase = PHASE_INSTALLING;
+                                downloadQueue.mark(entry.id, DownloadQueue.INSTALLING, null);
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
@@ -1325,7 +2000,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                                 try {
                                     Installer.installApk(getApplicationContext(),
                                             apkFile, entry.packageName);
-                                    // Result arrives via InstallReceiver.
                                 } catch (IOException e) {
                                     onInstallStartFailed(entry, e);
                                 }
@@ -1346,10 +2020,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
+                                        downloadQueue.cancel(entry.id);
                                         clearBusy();
                                         Toast.makeText(MainActivity.this,
                                                 strings.downloadCancelled,
                                                 Toast.LENGTH_SHORT).show();
+                                        pumpQueue();
                                         rebuildCurrent();
                                     }
                                 });
@@ -1359,17 +2035,27 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         }, "apk-download").start();
     }
 
-    /** Rebuilds the visible screen so phase changes (cancel button etc.) show. */
     private void refreshBusyUi(AppEntry entry) {
         if (screen == SCREEN_DETAILS && currentEntry != null
                 && currentEntry.id.equals(entry.id)) {
             showDetails(baseEntry(entry));
         } else if (screen == SCREEN_GRID) {
             showGrid();
+        } else if (screen == SCREEN_QUEUE) {
+            showQueue();
         }
     }
 
     private void updateProgressUi() {
+        if (screen == SCREEN_QUEUE && queueProgressBar != null && queueProgressText != null
+                && busyEntry != null && busyEntry.id.equals(queueProgressEntryId)
+                && phase == PHASE_DOWNLOADING) {
+            int percent = progressTotal > 0
+                    ? (int) Math.min(100, progressDone * 100 / progressTotal) : 0;
+            queueProgressBar.setProgress(percent);
+            queueProgressText.setText(strings.downloading + "  " + percent + "%");
+            return;
+        }
         if (detailProgressBar == null || detailProgressText == null) {
             return;
         }
@@ -1412,6 +2098,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     }
 
     private void onDownloadError(AppEntry entry, String errorCode) {
+        downloadQueue.mark(entry.id, DownloadQueue.FAILED, errorCode);
         clearBusy();
         String message;
         if (ApkDownloader.ERROR_HASH.equals(errorCode)) {
@@ -1423,8 +2110,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         } else {
             message = strings.errorGeneric;
         }
+        pumpQueue();
         rebuildCurrent();
-        // Hash mismatch and friends get a clear dialog, never a silent fail.
         showMessageDialog(strings.appName(entry), message);
     }
 
@@ -1432,7 +2119,9 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                downloadQueue.mark(entry.id, DownloadQueue.FAILED, "install");
                 clearBusy();
+                pumpQueue();
                 rebuildCurrent();
                 String message = strings.errorInstallFailed;
                 if (cause.getMessage() != null && cause.getMessage().length() > 0) {
@@ -1443,7 +2132,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         });
     }
 
-    /** PackageInstaller results, forwarded by InstallReceiver. */
     @Override
     public void onInstallStatus(final int status, final String message,
                                 final String packageName) {
@@ -1461,18 +2149,24 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                     return;
                 }
                 AppEntry finished = busyEntry;
+                if (finished != null) {
+                    downloadQueue.mark(finished.id,
+                            status == PackageInstaller.STATUS_SUCCESS
+                                    ? DownloadQueue.DONE : DownloadQueue.FAILED,
+                            message);
+                }
                 clearBusy();
+                pumpQueue();
                 if (status == PackageInstaller.STATUS_SUCCESS) {
                     Toast.makeText(MainActivity.this, strings.installSuccess,
                             Toast.LENGTH_LONG).show();
-                    rebuildCurrent(); // primary button becomes Open
+                    rebuildCurrent();
                 } else {
                     rebuildCurrent();
                     String text = strings.errorInstallFailed;
                     if (finished != null
                             && finished.versionCode < installedVersionCode(
                                     finished.packageName)) {
-                        // Downgrade: Android refuses older-over-newer.
                         text += " " + strings.downgradeHint;
                     }
                     if (message != null && message.length() > 0) {
@@ -1485,8 +2179,6 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             }
         });
     }
-
-    // ---------------------------------------------------------------- misc
 
     private void showMessageDialog(String title, String message) {
         if (isFinishing()) {

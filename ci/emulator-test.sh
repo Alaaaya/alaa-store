@@ -4,8 +4,8 @@
 # cwd must be the repo root; ci/serve must contain the APKs + catalogs
 # (ci/build-test-apks.sh + ci/make-test-catalogs.py).
 #
-# Phases: grid+D-pad -> install testapp v1 -> update to v2 ->
-#         bad-SHA entry refused -> store self-update to v2.
+# Phases: search focus -> queue screenshot -> grid+D-pad -> install testapp v1
+#         -> update to v2 -> bad-SHA entry refused -> store self-update to v2.
 # PASS/FAIL lines go to ci/out/test-log.txt; screenshots to
 # ci/out/screenshots/; uiautomator dumps to ci/out/dumps/.
 # Exit code is nonzero if any check FAILs. No `set -e`: every phase runs
@@ -28,6 +28,7 @@
 #     tapped by that loop.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
 
 STORE_PKG=com.alaa.store
 TEST_PKG=com.alaa.testapp
@@ -225,8 +226,15 @@ done
 [ "$FAILS" -gt 0 ] && { log "RESULT: $PASSES passed, $FAILS failed"; exit 1; }
 
 # HTTP server for catalog + APKs (emulator reaches it as 10.0.2.2:8765).
+# Write the pid file from the repo root so the background job cannot race
+# the relative ../out path used after the subshell cd.
+mkdir -p "$OUT"
 (cd ci/serve && nohup python3 -m http.server 8765 --bind 0.0.0.0 \
-   > ../out/http-server.log 2>&1 & echo $! > ../out/http-server.pid)
+   > "$ROOT/$OUT/http-server.log" 2>&1 & echo $! > "$ROOT/$OUT/http-server.pid")
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -s "$OUT/http-server.pid" ] && break
+  sleep 0.2
+done
 HTTP_PID=$(cat "$OUT/http-server.pid")
 trap 'kill "$HTTP_PID" 2>/dev/null || true' EXIT
 sleep 2
@@ -266,6 +274,48 @@ else fail "store launches and loads catalog (phase 1)"; fi
 sleep 2
 dump_ui 01-grid.xml || true
 shot 01-grid.png
+
+# Search must keep focus after the first typed character. The grid rebuilds
+# on each change; losing focus here drops the rest of the query.
+if click_text "بحث بالاسم أو الوصف"; then
+  adb shell input text "z" >>"$LOG" 2>&1
+  sleep 2
+  if dump_ui 01-search.xml && python3 - "$DUMP_XML" >>"$LOG" 2>&1 <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+focused = [n for n in root.iter("node") if n.get("focused") == "true"]
+ok = any("EditText" in (n.get("class") or "") for n in focused)
+sys.exit(0 if ok else 1)
+PY
+  then
+    pass "search field keeps focus after the first typed character"
+  else
+    fail "search field keeps focus after the first typed character"
+  fi
+  shot 01-search.png
+else
+  fail "search field keeps focus after the first typed character"
+fi
+launch_store || fail "store relaunch after search focus check"
+sleep 2
+
+# Queue screen is part of the new UI; keep a screenshot even when it is empty.
+if click_text "الطابور" button; then
+  if wait_for_text "طابور التنزيل" 20 06-queue.xml; then
+    pass "queue screen opens"
+  else
+    fail "queue screen opens"
+  fi
+  shot 06-queue.png
+  key 4
+  sleep 2
+else
+  fail "queue screen opens"
+  shot 06-queue.png
+fi
+launch_store || fail "store relaunch after queue screenshot"
+sleep 2
+dump_ui 01-grid.xml || true
 
 # D-pad: initial focus is the store card (pinned first); RIGHT -> testapp.
 key 22   # DPAD_RIGHT
@@ -379,4 +429,19 @@ fi
 
 log "== RESULT: $PASSES passed, $FAILS failed =="
 ls -la "$SHOTS" >>"$LOG" 2>&1 || true
+
+# android-emulator-runner waits for the emulator process tree after this
+# script returns. On current emulator builds, crashpad_handler can stay
+# alive after `adb emu kill` and the job then sits until timeout-minutes
+# even when every check passed. Stop those leftovers only on GitHub Actions
+# so a local emulator used for measurement stays up.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  adb emu kill >>"$LOG" 2>&1 || true
+  sleep 3
+  pkill -TERM -f '[c]rashpad_handler' >>"$LOG" 2>&1 || true
+  sleep 1
+  pkill -KILL -f '[c]rashpad_handler' >>"$LOG" 2>&1 || true
+  pkill -KILL -f '[q]emu-system' >>"$LOG" 2>&1 || true
+fi
+
 [ "$FAILS" -eq 0 ]

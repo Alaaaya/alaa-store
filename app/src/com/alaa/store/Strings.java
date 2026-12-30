@@ -64,6 +64,44 @@ public final class Strings {
     public final String exitNo;
     public final String ok;
 
+    public final String searchHint;
+    public final String searchClear;
+    public final String searchEmpty;
+    public final String tabAll;
+    public final String tabUpdates;
+    public final String tabInstalled;
+    public final String updatesEmpty;
+    public final String installedEmpty;
+    public final String catAll;
+    public final String catStore;
+    public final String catPlayers;
+    public final String catLaunchers;
+    public final String catOther;
+    public final String sortLabel;
+    public final String sortName;
+    public final String sortNewest;
+    public final String sortSize;
+    public final String settings;
+    public final String queue;
+    public final String queueTitle;
+    public final String queueEmpty;
+    public final String queueQueued;
+    public final String queueDone;
+    public final String queueFailed;
+    public final String updateAll;
+    public final String whatsNew;
+    public final String retryDownload;
+    public final String themeLabel;
+    public final String themeGold;
+    public final String themeMidnight;
+    public final String themeLight;
+    public final String themeAmoled;
+    public final String themeContrast;
+    public final String themeOcean;
+    public final String languageLabel;
+    public final String clearFinished;
+    public final String queuedToast;
+
     public Strings(boolean arabic) {
         this.arabic = arabic;
         if (arabic) {
@@ -119,6 +157,44 @@ public final class Strings {
             exitYes = "إيه، اطلع";
             exitNo = "لا، خليك";
             ok = "تمام";
+
+            searchHint = "بحث بالاسم أو الوصف";
+            searchClear = "مسح البحث";
+            searchEmpty = "ما في تطبيقات تطابق هالبحث.";
+            tabAll = "الكل";
+            tabUpdates = "تحديثات متاحة";
+            tabInstalled = "المثبّتة";
+            updatesEmpty = "ما في تحديثات متاحة حالياً.";
+            installedEmpty = "ما في تطبيقات من المتجر مثبّتة حالياً.";
+            catAll = "كل الفئات";
+            catStore = "المتجر";
+            catPlayers = "المشغّلات";
+            catLaunchers = "الشاشات الرئيسية";
+            catOther = "أخرى";
+            sortLabel = "ترتيب";
+            sortName = "الاسم";
+            sortNewest = "الأحدث";
+            sortSize = "الحجم";
+            settings = "الإعدادات";
+            queue = "الطابور";
+            queueTitle = "طابور التنزيل";
+            queueEmpty = "الطابور فاضي.";
+            queueQueued = "بالانتظار";
+            queueDone = "تم";
+            queueFailed = "فشل";
+            updateAll = "تحديث الكل";
+            whatsNew = "شو الجديد";
+            retryDownload = "إعادة التنزيل";
+            themeLabel = "المظهر";
+            themeGold = "ذهبي";
+            themeMidnight = "ليلي هادئ";
+            themeLight = "فاتح";
+            themeAmoled = "أسود AMOLED";
+            themeContrast = "تباين عالي";
+            themeOcean = "أزرق محيطي";
+            languageLabel = "اللغة";
+            clearFinished = "مسح المنتهي";
+            queuedToast = "انضاف للتنزيل، ورح يبلّش دوره.";
         } else {
             storeTitle = "Alaa Store";
             languageToggle = "العربية";
@@ -172,7 +248,78 @@ public final class Strings {
             exitYes = "Yes, leave";
             exitNo = "Stay";
             ok = "OK";
+
+            searchHint = "Search by name or description";
+            searchClear = "Clear search";
+            searchEmpty = "No apps match this search.";
+            tabAll = "All";
+            tabUpdates = "Updates available";
+            tabInstalled = "Installed";
+            updatesEmpty = "No updates available right now.";
+            installedEmpty = "No store apps are installed right now.";
+            catAll = "All categories";
+            catStore = "Store";
+            catPlayers = "Players";
+            catLaunchers = "Launchers";
+            catOther = "Other";
+            sortLabel = "Sort";
+            sortName = "Name";
+            sortNewest = "Newest";
+            sortSize = "Size";
+            settings = "Settings";
+            queue = "Queue";
+            queueTitle = "Download queue";
+            queueEmpty = "The queue is empty.";
+            queueQueued = "Queued";
+            queueDone = "Done";
+            queueFailed = "Failed";
+            updateAll = "Update all";
+            whatsNew = "What's new";
+            retryDownload = "Retry download";
+            themeLabel = "Theme";
+            themeGold = "Gold";
+            themeMidnight = "Midnight Dark";
+            themeLight = "Light";
+            themeAmoled = "AMOLED Black";
+            themeContrast = "High Contrast";
+            themeOcean = "Ocean Blue";
+            languageLabel = "Language";
+            clearFinished = "Clear finished";
+            queuedToast = "Added to the download queue.";
         }
+    }
+
+    public String themeName(String id) {
+        if (Ui.THEME_MIDNIGHT.equals(id)) return themeMidnight;
+        if (Ui.THEME_LIGHT.equals(id)) return themeLight;
+        if (Ui.THEME_AMOLED.equals(id)) return themeAmoled;
+        if (Ui.THEME_CONTRAST.equals(id)) return themeContrast;
+        if (Ui.THEME_OCEAN.equals(id)) return themeOcean;
+        return themeGold;
+    }
+
+    public String categoryName(String id) {
+        if (CatalogQuery.CAT_ALL.equals(id)) return catAll;
+        if (CatalogQuery.CAT_STORE.equals(id)) return catStore;
+        if (CatalogQuery.CAT_PLAYERS.equals(id)) return catPlayers;
+        if (CatalogQuery.CAT_LAUNCHERS.equals(id)) return catLaunchers;
+        if (CatalogQuery.CAT_OTHER.equals(id)) return catOther;
+        return id;
+    }
+
+    public String sortLabelFor(String id) {
+        if (CatalogQuery.SORT_NEWEST.equals(id)) return sortNewest;
+        if (CatalogQuery.SORT_SIZE.equals(id)) return sortSize;
+        return sortName;
+    }
+
+    /** Catalog changelog if present; otherwise empty (caller may fall back). */
+    public String changelog(AppEntry e) {
+        String primary = arabic ? e.changelogAr : e.changelogEn;
+        String secondary = arabic ? e.changelogEn : e.changelogAr;
+        if (primary != null && primary.length() > 0) return primary;
+        if (secondary != null && secondary.length() > 0) return secondary;
+        return "";
     }
 
     /** App display name in the current language, with fallback to the other. */

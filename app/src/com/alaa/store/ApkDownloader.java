@@ -142,16 +142,33 @@ public final class ApkDownloader {
             callback.onVerifying();
             if (entry.sha256 != null && entry.sha256.length() > 0) {
                 String actual = HashUtil.sha256Hex(partFile);
+                if (cancelled) {
+                    //noinspection ResultOfMethodCallIgnored
+                    partFile.delete();
+                    callback.onCancelled();
+                    return;
+                }
                 if (!actual.equalsIgnoreCase(entry.sha256)) {
                     //noinspection ResultOfMethodCallIgnored
                     partFile.delete();
                     callback.onError(ERROR_HASH, null);
                     return;
                 }
+            } else if (cancelled) {
+                //noinspection ResultOfMethodCallIgnored
+                partFile.delete();
+                callback.onCancelled();
+                return;
             }
 
             //noinspection ResultOfMethodCallIgnored
             apkFile.delete();
+            if (cancelled) {
+                //noinspection ResultOfMethodCallIgnored
+                partFile.delete();
+                callback.onCancelled();
+                return;
+            }
             if (!partFile.renameTo(apkFile)) {
                 //noinspection ResultOfMethodCallIgnored
                 partFile.delete();
