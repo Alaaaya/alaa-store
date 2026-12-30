@@ -108,6 +108,11 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     private String gridCategory = CatalogQuery.CAT_ALL;
     private String gridSort = CatalogQuery.SORT_NAME;
     private boolean searchFieldFocused;
+    private boolean searchRebuild;
+    private int searchSelection;
+    private ProgressBar queueProgressBar;
+    private TextView queueProgressText;
+    private String queueProgressEntryId;
 
     private AppEntry pendingInstallEntry;
     private boolean returnedFromSettings;
@@ -382,6 +387,9 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         detailCancelButton = null;
         gridScrollView = null;
         searchField = null;
+        queueProgressBar = null;
+        queueProgressText = null;
+        queueProgressEntryId = null;
         return root;
     }
 
@@ -691,7 +699,14 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
                 root.addView(buildFooter());
                 setContentView(root);
-                requestFocusLater(clear);
+                // Keep the caret in the search field while the user is typing.
+                // Focusing Clear here dropped every character after the first.
+                if (searchFieldFocused && searchField != null) {
+                    restoreSearchFocus();
+                } else {
+                    searchRebuild = false;
+                    requestFocusLater(clear);
+                }
                 return;
             }
             root.addView(empty, new LinearLayout.LayoutParams(
@@ -741,10 +756,30 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         root.addView(buildFooter());
         setContentView(root);
         if (searchFieldFocused && searchField != null) {
-            requestFocusLater(searchField);
+            restoreSearchFocus();
         } else {
+            searchRebuild = false;
             requestFocusLater(focusCard != null ? focusCard : firstCard);
         }
+    }
+
+    private void restoreSearchFocus() {
+        final EditText field = searchField;
+        if (field == null) {
+            searchRebuild = false;
+            return;
+        }
+        final int selection = searchSelection;
+        field.post(new Runnable() {
+            @Override
+            public void run() {
+                field.requestFocus();
+                int end = field.getText() != null ? field.getText().length() : 0;
+                int at = selection < 0 ? end : Math.min(selection, end);
+                field.setSelection(at);
+                searchRebuild = false;
+            }
+        });
     }
 
     private LinearLayout emptyCenter(String message, boolean withRetry) {
@@ -801,6 +836,11 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         searchField.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
+                // Rebuilding the grid detaches this field and would otherwise
+                // clear the flag before the replacement field is focused.
+                if (!hasFocus && searchRebuild) {
+                    return;
+                }
                 searchFieldFocused = hasFocus;
             }
         });
@@ -815,7 +855,9 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 }
                 searchQuery = next;
                 searchFieldFocused = true;
+                searchRebuild = true;
                 if (searchField != null) {
+                    searchSelection = searchField.getSelectionEnd();
                     searchField.post(new Runnable() {
                         @Override
                         public void run() {
@@ -1532,6 +1574,10 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             TextView state = Ui.text(this, queueStateLabel(item), 16f, Ui.GOLD_LIGHT, Ui.regular());
             alignForLanguage(state);
             row.addView(state);
+            if (item.state == DownloadQueue.DOWNLOADING) {
+                queueProgressText = state;
+                queueProgressEntryId = item.entry.id;
+            }
 
             if (item.state == DownloadQueue.DOWNLOADING) {
                 ProgressBar bar = new ProgressBar(this, null,
@@ -1543,11 +1589,14 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                         ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 10));
                 blp.topMargin = Ui.dp(this, 8);
                 row.addView(bar, blp);
+                queueProgressBar = bar;
             }
 
             LinearLayout actions = new LinearLayout(this);
             actions.setOrientation(LinearLayout.HORIZONTAL);
-            if (!item.isFinished()) {
+            // Installing has already handed the APK to PackageInstaller.
+            // Cancel stays available through download and SHA-256 verification.
+            if (!item.isFinished() && item.state != DownloadQueue.INSTALLING) {
                 Button cancel = Ui.button(this, strings.cancel, false);
                 cancel.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
@@ -1998,6 +2047,15 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     }
 
     private void updateProgressUi() {
+        if (screen == SCREEN_QUEUE && queueProgressBar != null && queueProgressText != null
+                && busyEntry != null && busyEntry.id.equals(queueProgressEntryId)
+                && phase == PHASE_DOWNLOADING) {
+            int percent = progressTotal > 0
+                    ? (int) Math.min(100, progressDone * 100 / progressTotal) : 0;
+            queueProgressBar.setProgress(percent);
+            queueProgressText.setText(strings.downloading + "  " + percent + "%");
+            return;
+        }
         if (detailProgressBar == null || detailProgressText == null) {
             return;
         }
