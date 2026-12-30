@@ -511,9 +511,17 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             return;
         }
         view.post(new Runnable() {
+            int attempts;
+
             @Override
             public void run() {
-                view.requestFocus();
+                if (view.requestFocus() || view.isFocused()) {
+                    return;
+                }
+                attempts++;
+                if (attempts < 8 && view.isAttachedToWindow()) {
+                    view.postDelayed(this, 40);
+                }
             }
         });
     }

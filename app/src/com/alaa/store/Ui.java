@@ -233,6 +233,7 @@ public final class Ui {
         b.setTextColor(primary ? TEXT_ON_GOLD : TEXT);
         b.setGravity(Gravity.CENTER);
         b.setFocusable(true);
+        b.setFocusableInTouchMode(true);
         b.setClickable(true);
         b.setMinHeight(dp(context, 52));
         b.setMinimumHeight(dp(context, 52));
@@ -260,6 +261,10 @@ public final class Ui {
 
     public static void makeFocusable(View v) {
         v.setFocusable(true);
+        // Cards are LinearLayouts. Without touch-mode focus, a TV window that
+        // starts in touch mode ignores requestFocus and the first D-pad key
+        // lands on a header button instead of the store card.
+        v.setFocusableInTouchMode(true);
         v.setClickable(true);
     }
 }
