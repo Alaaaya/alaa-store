@@ -4,8 +4,8 @@
 # cwd must be the repo root; ci/serve must contain the APKs + catalogs
 # (ci/build-test-apks.sh + ci/make-test-catalogs.py).
 #
-# Phases: grid+D-pad -> install testapp v1 -> update to v2 ->
-#         bad-SHA entry refused -> store self-update to v2.
+# Phases: search focus -> queue screenshot -> grid+D-pad -> install testapp v1
+#         -> update to v2 -> bad-SHA entry refused -> store self-update to v2.
 # PASS/FAIL lines go to ci/out/test-log.txt; screenshots to
 # ci/out/screenshots/; uiautomator dumps to ci/out/dumps/.
 # Exit code is nonzero if any check FAILs. No `set -e`: every phase runs
@@ -274,6 +274,48 @@ else fail "store launches and loads catalog (phase 1)"; fi
 sleep 2
 dump_ui 01-grid.xml || true
 shot 01-grid.png
+
+# Search must keep focus after the first typed character. The grid rebuilds
+# on each change; losing focus here drops the rest of the query.
+if click_text "بحث بالاسم أو الوصف"; then
+  adb shell input text "z" >>"$LOG" 2>&1
+  sleep 2
+  if dump_ui 01-search.xml && python3 - "$DUMP_XML" >>"$LOG" 2>&1 <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+focused = [n for n in root.iter("node") if n.get("focused") == "true"]
+ok = any("EditText" in (n.get("class") or "") for n in focused)
+sys.exit(0 if ok else 1)
+PY
+  then
+    pass "search field keeps focus after the first typed character"
+  else
+    fail "search field keeps focus after the first typed character"
+  fi
+  shot 01-search.png
+else
+  fail "search field keeps focus after the first typed character"
+fi
+launch_store || fail "store relaunch after search focus check"
+sleep 2
+
+# Queue screen is part of the new UI; keep a screenshot even when it is empty.
+if click_text "الطابور" button; then
+  if wait_for_text "طابور التنزيل" 20 06-queue.xml; then
+    pass "queue screen opens"
+  else
+    fail "queue screen opens"
+  fi
+  shot 06-queue.png
+  key 4
+  sleep 2
+else
+  fail "queue screen opens"
+  shot 06-queue.png
+fi
+launch_store || fail "store relaunch after queue screenshot"
+sleep 2
+dump_ui 01-grid.xml || true
 
 # D-pad: initial focus is the store card (pinned first); RIGHT -> testapp.
 key 22   # DPAD_RIGHT

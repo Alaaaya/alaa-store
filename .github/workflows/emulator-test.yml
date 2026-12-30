@@ -54,6 +54,9 @@ jobs:
           echo "TOOLCHAIN=$TC" >> "$GITHUB_ENV"
           ls "$TC/android-sdk/build-tools/34.0.0" | head
 
+      - name: Run unit tests
+        run: bash ci/run-unit-tests.sh
+
       - name: Build test APKs + catalogs
         run: |
           set -euo pipefail
