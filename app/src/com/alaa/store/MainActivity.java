@@ -1633,9 +1633,19 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         title.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 12));
         root.addView(title);
 
+        // Keep language, every theme, and Back on one 1080p screen. A single
+        // vertical stack clipped High Contrast, Ocean, and Back below the fold.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        list.setGravity(strings.arabic ? Gravity.RIGHT : Gravity.LEFT);
+
         TextView lang = Ui.text(this, strings.languageLabel, 18f, Ui.TEXT_MUTED, Ui.medium());
         alignForLanguage(lang);
-        root.addView(lang);
+        list.addView(lang, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Button langBtn = Ui.button(this, strings.languageToggle, true);
         langBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggleLanguage(); }
@@ -1643,30 +1653,41 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         langLp.topMargin = Ui.dp(this, 8);
-        langLp.bottomMargin = Ui.dp(this, 18);
-        root.addView(langBtn, langLp);
+        langLp.bottomMargin = Ui.dp(this, 16);
+        list.addView(langBtn, langLp);
 
         TextView theme = Ui.text(this, strings.themeLabel, 18f, Ui.TEXT_MUTED, Ui.medium());
         alignForLanguage(theme);
-        root.addView(theme);
+        list.addView(theme, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        GridLayout themes = new GridLayout(this);
+        themes.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        themes.setColumnCount(3);
+        themes.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         String[] ids = Ui.themeIds();
         View first = langBtn;
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             boolean selected = id.equals(Ui.currentTheme());
             Button b = Ui.button(this, strings.themeName(id), selected);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = Ui.dp(this, 10);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.setMargins(0, Ui.dp(this, 10), Ui.dp(this, 12), 0);
+            b.setLayoutParams(lp);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { applyTheme(id); }
             });
-            list.addView(b, lp);
+            themes.addView(b);
+            if (selected) {
+                first = b;
+            }
         }
+        LinearLayout.LayoutParams themesLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        list.addView(themes, themesLp);
+
         Button back = Ui.button(this, strings.back, false);
         LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
