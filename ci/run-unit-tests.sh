@@ -16,6 +16,9 @@ javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d "$OUT
   app/src/com/alaa/store/UpdateCheck.java \
   app/src/com/alaa/store/CatalogQuery.java \
   app/src/com/alaa/store/DownloadQueue.java \
+  app/src/com/alaa/store/Contrast.java \
+  app/src/com/alaa/store/Palette.java \
+  app/test/com/alaa/store/ThemeContrastTest.java \
   app/test/com/alaa/store/StoreLogicTest.java
 # android.jar is needed at runtime too because AppEntry references org.json.
 java -cp "$OUT:$ANDROID_JAR" com.alaa.store.StoreLogicTest

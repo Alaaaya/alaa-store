@@ -21,6 +21,7 @@ public final class StoreLogicTest {
         testUpdateAllOrder();
         testQueueFifoAndMaxOne();
         testQueueCancelRetry();
+        fails += ThemeContrastTest.run();
         if (fails > 0) {
             System.err.println("FAILED: " + fails);
             System.exit(1);

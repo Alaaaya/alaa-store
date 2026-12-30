@@ -1092,10 +1092,10 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         }
         int state = stateFor(entry);
         if (state == STATE_OPEN) {
-            return Ui.badge(this, strings.open, Ui.GREEN, Ui.TEXT);
+            return Ui.badge(this, strings.open, Ui.GREEN, Ui.BADGE_ON_GREEN);
         }
         if (state == STATE_UPDATE) {
-            return Ui.badge(this, strings.update, 0xFFD98E2B, Ui.TEXT_ON_GOLD);
+            return Ui.badge(this, strings.update, Ui.UPDATE_FILL, Ui.BADGE_ON_UPDATE);
         }
         return Ui.badge(this, strings.install, Ui.GOLD, Ui.TEXT_ON_GOLD);
     }
@@ -1330,7 +1330,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         if (queuedThis) {
             setDetailStatus(strings.queueQueued, Ui.GOLD_LIGHT);
         } else if (failedThis) {
-            setDetailStatus(strings.queueFailed, Ui.RED);
+            setDetailStatus(strings.queueFailed, Ui.DANGER_TEXT);
         }
 
         content.addView(right, rightLp);
@@ -1434,7 +1434,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
             if (version.test) {
                 TextView test = Ui.badge(this, strings.testBadge,
-                        0xFFD98E2B, Ui.TEXT_ON_GOLD);
+                        Ui.UPDATE_FILL, Ui.BADGE_ON_UPDATE);
                 LinearLayout.LayoutParams testLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1443,7 +1443,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             }
             if (installedCode >= 0 && version.versionCode == installedCode) {
                 TextView installed = Ui.badge(this, strings.installedVersionLabel,
-                        Ui.GREEN, Ui.TEXT);
+                        Ui.GREEN, Ui.BADGE_ON_GREEN);
                 LinearLayout.LayoutParams installedLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);

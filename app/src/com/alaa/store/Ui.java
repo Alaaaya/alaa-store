@@ -38,8 +38,13 @@ public final class Ui {
     public static int TEXT = Color.parseColor("#F5F2EA");
     public static int TEXT_MUTED = Color.parseColor("#A8A29A");
     public static int TEXT_ON_GOLD = Color.parseColor("#1A1503");
-    public static int GREEN = Color.parseColor("#3E7C4F");
+    public static int GREEN = Color.parseColor("#2C6840");
     public static int RED = Color.parseColor("#C0392B");
+    public static int DANGER_TEXT = Color.parseColor("#FF8A80");
+    public static int BADGE_ON_GREEN = Color.parseColor("#F5F2EA");
+    public static int BADGE_ON_RED = Color.parseColor("#F5F2EA");
+    public static int BADGE_ON_UPDATE = Color.parseColor("#1A1503");
+    public static int UPDATE_FILL = Color.parseColor("#D98E2B");
     public static int FOCUS_STROKE_DP = 3;
 
     private static String currentTheme = THEME_GOLD;
@@ -81,75 +86,23 @@ public final class Ui {
             id = THEME_GOLD;
         }
         currentTheme = id;
-        FOCUS_STROKE_DP = 3;
-        if (THEME_MIDNIGHT.equals(id)) {
-            BG = Color.parseColor("#0E141B");
-            CARD = Color.parseColor("#17202A");
-            CARD_FOCUSED = Color.parseColor("#223140");
-            GOLD = Color.parseColor("#7BA3B5");
-            GOLD_LIGHT = Color.parseColor("#A8C5D1");
-            TEXT = Color.parseColor("#E6EEF2");
-            TEXT_MUTED = Color.parseColor("#8FA3AD");
-            TEXT_ON_GOLD = Color.parseColor("#0B1218");
-            GREEN = Color.parseColor("#3E7C4F");
-            RED = Color.parseColor("#C0392B");
-        } else if (THEME_LIGHT.equals(id)) {
-            BG = Color.parseColor("#F4F1EA");
-            CARD = Color.parseColor("#FFFFFF");
-            CARD_FOCUSED = Color.parseColor("#E8E2D6");
-            GOLD = Color.parseColor("#8A6A12");
-            GOLD_LIGHT = Color.parseColor("#C4A24A");
-            TEXT = Color.parseColor("#1C1A16");
-            TEXT_MUTED = Color.parseColor("#5E584E");
-            TEXT_ON_GOLD = Color.parseColor("#FFF8E8");
-            GREEN = Color.parseColor("#2F6B40");
-            RED = Color.parseColor("#A33228");
-        } else if (THEME_AMOLED.equals(id)) {
-            BG = Color.parseColor("#000000");
-            CARD = Color.parseColor("#0A0A0A");
-            CARD_FOCUSED = Color.parseColor("#161616");
-            GOLD = Color.parseColor("#D4AF37");
-            GOLD_LIGHT = Color.parseColor("#E8C766");
-            TEXT = Color.parseColor("#F5F2EA");
-            TEXT_MUTED = Color.parseColor("#B0AAA0");
-            TEXT_ON_GOLD = Color.parseColor("#1A1503");
-            GREEN = Color.parseColor("#3E7C4F");
-            RED = Color.parseColor("#C0392B");
-        } else if (THEME_CONTRAST.equals(id)) {
-            BG = Color.parseColor("#000000");
-            CARD = Color.parseColor("#000000");
-            CARD_FOCUSED = Color.parseColor("#1A1A1A");
-            GOLD = Color.parseColor("#FFFF00");
-            GOLD_LIGHT = Color.parseColor("#FFFF66");
-            TEXT = Color.parseColor("#FFFFFF");
-            TEXT_MUTED = Color.parseColor("#FFFFFF");
-            TEXT_ON_GOLD = Color.parseColor("#000000");
-            GREEN = Color.parseColor("#00FF66");
-            RED = Color.parseColor("#FF3355");
-            FOCUS_STROKE_DP = 4;
-        } else if (THEME_OCEAN.equals(id)) {
-            BG = Color.parseColor("#071820");
-            CARD = Color.parseColor("#0D2833");
-            CARD_FOCUSED = Color.parseColor("#143848");
-            GOLD = Color.parseColor("#3DB8C5");
-            GOLD_LIGHT = Color.parseColor("#7AD4DC");
-            TEXT = Color.parseColor("#E7F6F8");
-            TEXT_MUTED = Color.parseColor("#8BB4BC");
-            TEXT_ON_GOLD = Color.parseColor("#042026");
-            GREEN = Color.parseColor("#3E7C4F");
-            RED = Color.parseColor("#C0392B");
-        } else {
-            BG = Color.parseColor("#0B0B0D");
-            CARD = Color.parseColor("#17171B");
-            CARD_FOCUSED = Color.parseColor("#23232B");
-            GOLD = Color.parseColor("#D4AF37");
-            GOLD_LIGHT = Color.parseColor("#E8C766");
-            TEXT = Color.parseColor("#F5F2EA");
-            TEXT_MUTED = Color.parseColor("#A8A29A");
-            TEXT_ON_GOLD = Color.parseColor("#1A1503");
-            GREEN = Color.parseColor("#3E7C4F");
-            RED = Color.parseColor("#C0392B");
-        }
+        Palette palette = Palette.of(id);
+        BG = Color.parseColor(palette.bg);
+        CARD = Color.parseColor(palette.card);
+        CARD_FOCUSED = Color.parseColor(palette.cardFocused);
+        GOLD = Color.parseColor(palette.gold);
+        GOLD_LIGHT = Color.parseColor(palette.goldLight);
+        TEXT = Color.parseColor(palette.text);
+        TEXT_MUTED = Color.parseColor(palette.textMuted);
+        TEXT_ON_GOLD = Color.parseColor(palette.textOnGold);
+        GREEN = Color.parseColor(palette.green);
+        RED = Color.parseColor(palette.red);
+        DANGER_TEXT = Color.parseColor(palette.dangerText);
+        BADGE_ON_GREEN = Color.parseColor(palette.badgeOnGreen);
+        BADGE_ON_RED = Color.parseColor(palette.badgeOnRed);
+        BADGE_ON_UPDATE = Color.parseColor(palette.badgeOnUpdate);
+        UPDATE_FILL = Color.parseColor(palette.updateFill);
+        FOCUS_STROKE_DP = palette.focusStrokeDp;
     }
 
     /** Loads Tajawal once from assets/fonts/. Falls back to system fonts. */
