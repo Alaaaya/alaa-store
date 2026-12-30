@@ -28,6 +28,7 @@
 #     tapped by that loop.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+ROOT="$(pwd)"
 
 STORE_PKG=com.alaa.store
 TEST_PKG=com.alaa.testapp
@@ -225,8 +226,15 @@ done
 [ "$FAILS" -gt 0 ] && { log "RESULT: $PASSES passed, $FAILS failed"; exit 1; }
 
 # HTTP server for catalog + APKs (emulator reaches it as 10.0.2.2:8765).
+# Write the pid file from the repo root so the background job cannot race
+# the relative ../out path used after the subshell cd.
+mkdir -p "$OUT"
 (cd ci/serve && nohup python3 -m http.server 8765 --bind 0.0.0.0 \
-   > ../out/http-server.log 2>&1 & echo $! > ../out/http-server.pid)
+   > "$ROOT/$OUT/http-server.log" 2>&1 & echo $! > "$ROOT/$OUT/http-server.pid")
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -s "$OUT/http-server.pid" ] && break
+  sleep 0.2
+done
 HTTP_PID=$(cat "$OUT/http-server.pid")
 trap 'kill "$HTTP_PID" 2>/dev/null || true' EXIT
 sleep 2
@@ -379,4 +387,19 @@ fi
 
 log "== RESULT: $PASSES passed, $FAILS failed =="
 ls -la "$SHOTS" >>"$LOG" 2>&1 || true
+
+# android-emulator-runner waits for the emulator process tree after this
+# script returns. On current emulator builds, crashpad_handler can stay
+# alive after `adb emu kill` and the job then sits until timeout-minutes
+# even when every check passed. Stop those leftovers only on GitHub Actions
+# so a local emulator used for measurement stays up.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  adb emu kill >>"$LOG" 2>&1 || true
+  sleep 3
+  pkill -TERM -f '[c]rashpad_handler' >>"$LOG" 2>&1 || true
+  sleep 1
+  pkill -KILL -f '[c]rashpad_handler' >>"$LOG" 2>&1 || true
+  pkill -KILL -f '[q]emu-system' >>"$LOG" 2>&1 || true
+fi
+
 [ "$FAILS" -eq 0 ]
