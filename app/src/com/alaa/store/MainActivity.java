@@ -373,7 +373,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(Ui.BG);
-        root.setPadding(Ui.dp(this, 48), Ui.dp(this, 28), Ui.dp(this, 48), Ui.dp(this, 20));
+        root.setPadding(Ui.dp(this, 40), Ui.dp(this, 16), Ui.dp(this, 40), Ui.dp(this, 12));
         detailProgressBar = null;
         detailProgressText = null;
         detailStatusText = null;
@@ -391,7 +391,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Ui.text(this, "Alaa Store", 30f, Ui.GOLD, Ui.bold());
+        TextView title = Ui.text(this, "Alaa Store", 26f, Ui.GOLD, Ui.bold());
         title.setGravity(Gravity.LEFT);
         TextView subtitle = Ui.text(this, "متجر علاء", 17f, Ui.TEXT_MUTED, Ui.medium());
         // Keep the Arabic subtitle under the Latin title. A MATCH_PARENT
@@ -490,7 +490,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     private TextView buildFooter() {
         TextView footer = Ui.text(this, strings.footerHint, 14f, Ui.TEXT_MUTED, Ui.regular());
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, Ui.dp(this, 12), 0, 0);
+        footer.setPadding(0, Ui.dp(this, 6), 0, 0);
         return footer;
     }
 
@@ -781,7 +781,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         searchField.setFocusable(true);
         searchField.setFocusableInTouchMode(true);
         searchField.setBackground(Ui.focusableBackground(this, Ui.CARD, Ui.CARD_FOCUSED, 12f));
-        searchField.setPadding(Ui.dp(this, 18), Ui.dp(this, 12), Ui.dp(this, 18), Ui.dp(this, 12));
+        searchField.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        searchField.setMinHeight(Ui.dp(this, 44));
         if (strings.arabic) {
             searchField.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         } else {
@@ -820,8 +821,26 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         bar.addView(chipRow(tabChips()), chipRowLp());
-        bar.addView(chipRow(categoryChips()), chipRowLp());
-        bar.addView(chipRow(sortChips()), chipRowLp());
+        LinearLayout filters = chipLine();
+        LinearLayout cats = categoryChips();
+        for (int i = 0; i < cats.getChildCount(); i++) {
+            View child = cats.getChildAt(i);
+            cats.removeView(child);
+            filters.addView(child);
+            i--;
+        }
+        TextView sortLab = Ui.text(this, strings.sortLabel, 15f, Ui.TEXT_MUTED, Ui.medium());
+        sortLab.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), 0);
+        filters.addView(sortLab);
+        LinearLayout sorts = sortChips();
+        // skip the sort label already added by sortChips()
+        for (int i = 1; i < sorts.getChildCount(); i++) {
+            View child = sorts.getChildAt(i);
+            sorts.removeView(child);
+            filters.addView(child);
+            i--;
+        }
+        bar.addView(chipRow(filters), chipRowLp());
         return bar;
     }
 
@@ -900,8 +919,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
     private Button chip(String label, boolean selected, final Runnable action) {
         Button b = Ui.button(this, label, selected);
-        b.setMinWidth(Ui.dp(this, 96));
-        b.setMinimumWidth(Ui.dp(this, 96));
+        b.setMinWidth(Ui.dp(this, 88));
+        b.setMinimumWidth(Ui.dp(this, 88));
+        b.setMinHeight(Ui.dp(this, 40));
+        b.setMinimumHeight(Ui.dp(this, 40));
+        b.setTextSize(15f);
+        b.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Ui.dp(this, 10);
@@ -921,21 +944,21 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 16));
+        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         card.setBackground(Ui.focusableBackground(this, Ui.CARD, Ui.CARD_FOCUSED, 16f));
         Ui.makeFocusable(card);
         card.setContentDescription(strings.appName(entry));
 
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = cardWidthPx;
-        lp.height = Ui.dp(this, 292);
+        lp.height = Ui.dp(this, 248);
         int margin = Ui.dp(this, 8);
         lp.setMargins(margin, margin, margin, margin);
         card.setLayoutParams(lp);
 
-        card.addView(iconTile(entry, 104));
+        card.addView(iconTile(entry, 72));
 
-        TextView name = Ui.text(this, strings.appName(entry), 20f, Ui.TEXT, Ui.medium());
+        TextView name = Ui.text(this, strings.appName(entry), 18f, Ui.TEXT, Ui.medium());
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
