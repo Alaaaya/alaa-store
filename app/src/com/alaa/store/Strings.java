@@ -48,6 +48,7 @@ public final class Strings {
 
     public final String errorNetwork;
     public final String errorHashMismatch;
+    public final String errorHashMissing;
     public final String errorNoSpace;
     public final String errorInstallFailed;
     public final String installSuccess;
@@ -111,7 +112,7 @@ public final class Strings {
             retry = "إعادة المحاولة";
             loadingCatalog = "عم نجيب قائمة التطبيقات…";
             catalogError = "ما قدرنا نجيب قائمة التطبيقات. تأكد من الإنترنت وحاول مرة تانية.";
-            usingCacheNotice = "ما في اتصال — عم نعرض آخر قائمة محفوظة.";
+            usingCacheNotice = "غير متصل / محفوظة";
             noApps = "ما في تطبيقات بالقائمة حالياً.";
             footerHint = "الأسهم للتنقّل  •  OK للاختيار  •  زر الرجوع للخلف";
 
@@ -142,6 +143,7 @@ public final class Strings {
 
             errorNetwork = "صار خطأ بالتنزيل. تأكد من الإنترنت وحاول مرة تانية.";
             errorHashMismatch = "الملف المنزّل ما طابق بصمة التحقق (SHA-256)، فحذفناه وما ثبّتناه. حاول مرة تانية.";
+            errorHashMissing = "ما في بصمة SHA-256 بهالإدخال بالكتالوج، فحذفنا الملف وما ثبّتناه. حاول مرة تانية.";
             errorNoSpace = "ما في مساحة كافية على الجهاز لتنزيل هالتطبيق.";
             errorInstallFailed = "فشل التثبيت.";
             installSuccess = "تم التثبيت بنجاح.";
@@ -202,7 +204,7 @@ public final class Strings {
             retry = "Retry";
             loadingCatalog = "Loading the app list…";
             catalogError = "Could not load the app list. Check your connection and try again.";
-            usingCacheNotice = "No connection — showing the last saved list.";
+            usingCacheNotice = "Offline / cached";
             noApps = "No apps in the list right now.";
             footerHint = "Arrows to move  •  OK to select  •  Back to go back";
 
@@ -233,6 +235,7 @@ public final class Strings {
 
             errorNetwork = "Download failed. Check your connection and try again.";
             errorHashMismatch = "The downloaded file did not match its SHA-256 checksum, so it was deleted and not installed. Please try again.";
+            errorHashMissing = "This catalog entry has no SHA-256 checksum, so the file was deleted and not installed. Please try again.";
             errorNoSpace = "Not enough free space on this device to download this app.";
             errorInstallFailed = "Installation failed.";
             installSuccess = "Installed successfully.";
@@ -361,6 +364,32 @@ public final class Strings {
             return versionLabel + " " + v.versionName;
         }
         return versionLabel + " " + v.versionCode;
+    }
+
+    /** Small offline banner: "offline / cached at <time>". */
+    public String offlineCachedAt(String time) {
+        if (time == null || time.length() == 0) {
+            return usingCacheNotice;
+        }
+        return arabic ? ("غير متصل / محفوظة في " + time)
+                : ("Offline / cached at " + time);
+    }
+
+    /** Queue/details failure text for a download error code. */
+    public String downloadError(String errorCode) {
+        if (ApkDownloader.ERROR_HASH.equals(errorCode)) {
+            return errorHashMismatch;
+        }
+        if (ApkDownloader.ERROR_HASH_MISSING.equals(errorCode)) {
+            return errorHashMissing;
+        }
+        if (ApkDownloader.ERROR_SPACE.equals(errorCode)) {
+            return errorNoSpace;
+        }
+        if (ApkDownloader.ERROR_NETWORK.equals(errorCode)) {
+            return errorNetwork;
+        }
+        return queueFailed;
     }
 
     /** Version display: prefer versionName, fall back to versionCode. */

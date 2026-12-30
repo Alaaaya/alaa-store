@@ -205,6 +205,22 @@ launch_store() {
   adb shell am start -W -n "$STORE_PKG/.MainActivity" >>"$LOG" 2>&1
   # Grid is up once the testapp card (or at least the store card) shows.
   wait_for_text "تطبيق الاختبار" 90 || wait_for_text "متجر علاء" 30
+  # A relaunch may paint the previous cached catalog first. Wait until the
+  # live fetch replaces it so later phases see the swapped catalog.json.
+  wait_for_live_catalog 90
+}
+
+wait_for_live_catalog() { # wait_for_live_catalog <timeout-sec>
+  local deadline=$((SECONDS + ${1:-90}))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if dump_ui && python3 "$UI_PY" "$DUMP_XML" has-text "محفوظة" 2>>"$LOG"; then
+      sleep 2
+      continue
+    fi
+    return 0
+  done
+  log "WARN: cached-catalog banner still visible after ${1:-90}s"
+  return 0
 }
 
 open_details() { # open_details <arabic app name> <package>

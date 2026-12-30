@@ -13,6 +13,27 @@ public final class HashUtil {
     private HashUtil() {
     }
 
+    /** True when the catalog supplied a non-empty SHA-256 hex string. */
+    public static boolean hasCatalogSha256(String sha256) {
+        return sha256 != null && sha256.trim().length() > 0;
+    }
+
+    /**
+     * Empty or missing catalog sha256 is a hard failure: delete the file
+     * and tell the caller to refuse the install. Hashing stays with the
+     * existing SHA-256 check when a value is present.
+     */
+    public static boolean rejectMissingSha256(File file, String sha256) {
+        if (hasCatalogSha256(sha256)) {
+            return false;
+        }
+        if (file != null) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+        return true;
+    }
+
     /** Lowercase hex SHA-256 of a file, streamed (APKs can be large). */
     public static String sha256Hex(File file) throws IOException {
         MessageDigest digest = newDigest();

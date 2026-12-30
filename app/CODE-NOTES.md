@@ -33,7 +33,10 @@ app/
                                  internal-storage disk cache, downsampled decode
     ApkDownloader.java           APK download to cache dir with progress +
                                  cancel, free-space precheck, SHA-256 verify
-                                 (mismatch = delete + error, never install)
+                                 (mismatch or missing sha256 = delete + error)
+    CatalogCache.java            atomic catalog cache write/read; corrupt
+                                 files ignored
+    HashUtil.java                SHA-256 helpers; empty catalog sha256 rejected
     Installer.java               PackageInstaller session install;
                                  canRequestPackageInstalls guard (API 26+)
     InstallReceiver.java         session result receiver: launches the system
@@ -93,8 +96,10 @@ Notes:
   (`getLeanbackLaunchIntentForPackage`, PackageInstaller, tint lists).
 - Runtime behavior worth knowing:
   - Layout is always LTR; Arabic text right-aligns inside its views.
-  - Last good catalog is cached in internal storage and used (with a notice
-    bar + Retry) when a fetch fails.
+  - Last good catalog is cached atomically in internal storage. On startup
+    the cached copy is shown while a fetch runs; if the fetch fails the
+    cache stays, with an "offline / cached at <time>" notice + Retry.
+    Corrupt cache files are ignored.
   - Self-update: the `self: true` entry is pinned first with a badge and
     uses the same download -> SHA-256 -> PackageInstaller path. Installing
     over itself may kill the process; the new version shows on relaunch.

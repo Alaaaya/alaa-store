@@ -37,14 +37,13 @@ import android.widget.Toast;
 
 import org.json.JSONException;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Alaa Store — single-activity Android TV store.
@@ -90,6 +89,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     private boolean catalogLoaded;
     private boolean usingCache;
     private boolean catalogLoadInFlight;
+    private boolean catalogFreshApplied;
+    private long cacheSavedAt;
 
     private int screen = SCREEN_LOADING;
     private int screenBeforeLoad = SCREEN_GRID;
@@ -217,6 +218,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             return;
         }
         catalogLoadInFlight = true;
+        catalogFreshApplied = false;
         if (screen != SCREEN_LOADING) {
             screenBeforeLoad = screen;
         }
@@ -225,6 +227,9 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         new Thread(new Runnable() {
             @Override
             public void run() {
+                if (!catalogLoaded) {
+                    showCachedCatalogIfPresent();
+                }
                 try {
                     String json = Net.getString(CATALOG_URL, MAX_CATALOG_BYTES);
                     List<AppEntry> parsed = AppEntry.parseCatalog(json);
@@ -234,9 +239,11 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                         @Override
                         public void run() {
                             catalogLoadInFlight = false;
+                            catalogFreshApplied = true;
                             catalog = sorted;
                             catalogLoaded = true;
                             usingCache = false;
+                            cacheSavedAt = 0L;
                             refreshCurrentEntryFromCatalog();
                             restoreScreenAfterLoad();
                         }
@@ -248,6 +255,35 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 }
             }
         }, "catalog-fetch").start();
+    }
+
+    /** Apply a previously saved catalog on the UI thread if the network is still pending. */
+    private void showCachedCatalogIfPresent() {
+        CatalogCache.Snapshot snap = readCatalogSnapshot();
+        if (snap == null) {
+            return;
+        }
+        final List<AppEntry> cached;
+        try {
+            cached = sortSelfFirst(AppEntry.parseCatalog(snap.json));
+        } catch (JSONException ignored) {
+            return;
+        }
+        final long savedAt = snap.savedAtMillis;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (catalogFreshApplied || catalogLoaded) {
+                    return;
+                }
+                catalog = cached;
+                catalogLoaded = true;
+                usingCache = true;
+                cacheSavedAt = savedAt;
+                screen = SCREEN_GRID;
+                rebuildCurrent();
+            }
+        });
     }
 
     private void restoreScreenAfterLoad() {
@@ -267,28 +303,36 @@ public final class MainActivity extends Activity implements InstallReceiver.List
 
     private void onCatalogLoadFailed() {
         List<AppEntry> cached = null;
-        String cachedJson = readCatalogCache();
-        if (cachedJson != null) {
+        long savedAt = 0L;
+        CatalogCache.Snapshot snap = readCatalogSnapshot();
+        if (snap != null) {
             try {
-                cached = sortSelfFirst(AppEntry.parseCatalog(cachedJson));
+                cached = sortSelfFirst(AppEntry.parseCatalog(snap.json));
+                savedAt = snap.savedAtMillis;
             } catch (JSONException ignored) {
                 cached = null;
             }
         }
         final List<AppEntry> fallback = cached;
+        final long fallbackSavedAt = savedAt;
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 catalogLoadInFlight = false;
                 if (catalogLoaded) {
                     usingCache = true;
+                    if (cacheSavedAt <= 0L) {
+                        cacheSavedAt = fallbackSavedAt > 0L
+                                ? fallbackSavedAt : System.currentTimeMillis();
+                    }
                     restoreScreenAfterLoad();
-                    Toast.makeText(MainActivity.this, strings.usingCacheNotice,
+                    Toast.makeText(MainActivity.this, cacheNoticeText(),
                             Toast.LENGTH_LONG).show();
                 } else if (fallback != null) {
                     catalog = fallback;
                     catalogLoaded = true;
                     usingCache = true;
+                    cacheSavedAt = fallbackSavedAt;
                     screen = SCREEN_GRID;
                     rebuildCurrent();
                 } else {
@@ -327,45 +371,27 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         currentEntry = null;
     }
 
-    private File catalogCacheFile() {
-        return new File(getFilesDir(), "catalog-cache.json");
-    }
-
     private void writeCatalogCache(String json) {
-        FileOutputStream out = null;
         try {
-            out = new FileOutputStream(catalogCacheFile());
-            out.write(json.getBytes("UTF-8"));
-            out.flush();
+            CatalogCache.writeAtomic(getFilesDir(), json, MAX_CATALOG_BYTES);
         } catch (IOException ignored) {
-        } finally {
-            Net.closeQuietly(out);
         }
     }
 
-    private String readCatalogCache() {
-        File file = catalogCacheFile();
-        if (!file.isFile()) {
-            return null;
+    private CatalogCache.Snapshot readCatalogSnapshot() {
+        return CatalogCache.read(getFilesDir(), MAX_CATALOG_BYTES);
+    }
+
+    private String cacheNoticeText() {
+        return strings.offlineCachedAt(formatCacheTime(cacheSavedAt));
+    }
+
+    private String formatCacheTime(long millis) {
+        if (millis <= 0L) {
+            return "";
         }
-        InputStream in = null;
-        try {
-            in = new FileInputStream(file);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16384];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-                if (out.size() > MAX_CATALOG_BYTES) {
-                    return null;
-                }
-            }
-            return new String(out.toByteArray(), "UTF-8");
-        } catch (IOException e) {
-            return null;
-        } finally {
-            Net.closeQuietly(in);
-        }
+        return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+                .format(new Date(millis));
     }
 
     // --------------------------------------------------------- shared chrome
@@ -470,7 +496,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         barLp.topMargin = Ui.dp(this, 16);
         bar.setLayoutParams(barLp);
 
-        TextView notice = Ui.text(this, strings.usingCacheNotice, 16f, Ui.GOLD_LIGHT, Ui.medium());
+        TextView notice = Ui.text(this, cacheNoticeText(), 16f, Ui.GOLD_LIGHT, Ui.medium());
         alignForLanguage(notice);
         bar.addView(notice, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1330,7 +1356,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         if (queuedThis) {
             setDetailStatus(strings.queueQueued, Ui.GOLD_LIGHT);
         } else if (failedThis) {
-            setDetailStatus(strings.queueFailed, Ui.RED);
+            setDetailStatus(strings.downloadError(qItem.errorCode), Ui.RED);
         }
 
         content.addView(right, rightLp);
@@ -1626,7 +1652,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             return strings.queueDone;
         }
         if (item.state == DownloadQueue.FAILED) {
-            return strings.queueFailed;
+            return strings.downloadError(item.errorCode);
         }
         return strings.downloadCancelled;
     }
@@ -2042,14 +2068,8 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     private void onDownloadError(AppEntry entry, String errorCode) {
         downloadQueue.mark(entry.id, DownloadQueue.FAILED, errorCode);
         clearBusy();
-        String message;
-        if (ApkDownloader.ERROR_HASH.equals(errorCode)) {
-            message = strings.errorHashMismatch;
-        } else if (ApkDownloader.ERROR_SPACE.equals(errorCode)) {
-            message = strings.errorNoSpace;
-        } else if (ApkDownloader.ERROR_NETWORK.equals(errorCode)) {
-            message = strings.errorNetwork;
-        } else {
+        String message = strings.downloadError(errorCode);
+        if (strings.queueFailed.equals(message)) {
             message = strings.errorGeneric;
         }
         pumpQueue();

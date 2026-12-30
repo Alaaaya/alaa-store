@@ -1,19 +1,23 @@
 package com.alaa.store;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * JVM unit tests for queue, search/filter, and update detection.
+ * JVM unit tests for queue, search/filter, update detection, empty
+ * catalog SHA-256 rejection, and catalog cache read/write/corruption.
  * No Android runtime required.
  */
 public final class StoreLogicTest {
 
     private static int fails;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         testUpdateDetection();
         testSearch();
         testCategories();
@@ -21,6 +25,8 @@ public final class StoreLogicTest {
         testUpdateAllOrder();
         testQueueFifoAndMaxOne();
         testQueueCancelRetry();
+        testEmptySha256Rejected();
+        testCatalogCache();
         if (fails > 0) {
             System.err.println("FAILED: " + fails);
             System.exit(1);
@@ -157,6 +163,111 @@ public final class StoreLogicTest {
         check("retried queued", q.find("a").state == DownloadQueue.QUEUED);
         DownloadQueue.Item started = q.startNext();
         check("retry starts", started != null && started.state == DownloadQueue.DOWNLOADING);
+    }
+
+    private static void testEmptySha256Rejected() throws IOException {
+        File dir = tempDir("sha-missing");
+        File empty = new File(dir, "empty.apk");
+        writeBytes(empty, "abc".getBytes("UTF-8"));
+        check("null sha256 rejected", HashUtil.rejectMissingSha256(empty, null));
+        check("null sha256 deletes file", !empty.exists());
+
+        File blank = new File(dir, "blank.apk");
+        writeBytes(blank, "abc".getBytes("UTF-8"));
+        check("empty sha256 rejected", HashUtil.rejectMissingSha256(blank, ""));
+        check("empty sha256 deletes file", !blank.exists());
+
+        File spaces = new File(dir, "spaces.apk");
+        writeBytes(spaces, "abc".getBytes("UTF-8"));
+        check("whitespace sha256 rejected", HashUtil.rejectMissingSha256(spaces, "   "));
+        check("whitespace sha256 deletes file", !spaces.exists());
+
+        File kept = new File(dir, "kept.apk");
+        writeBytes(kept, "abc".getBytes("UTF-8"));
+        check("present sha256 not rejected",
+                !HashUtil.rejectMissingSha256(kept,
+                        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+        check("present sha256 keeps file", kept.isFile());
+        check("hasCatalogSha256 empty", !HashUtil.hasCatalogSha256(""));
+        check("hasCatalogSha256 present", HashUtil.hasCatalogSha256("abcd"));
+
+        DownloadQueue q = new DownloadQueue();
+        AppEntry missing = new AppEntry("bare", "ب", "Bare", "pkg.bare", "1",
+                1, 10, "d", "d", "", "https://example/bare.apk", "", false);
+        q.enqueue(missing);
+        q.startNext();
+        q.mark("bare", DownloadQueue.FAILED, "hash-missing");
+        check("missing sha256 queue failed",
+                q.find("bare").state == DownloadQueue.FAILED
+                        && "hash-missing".equals(q.find("bare").errorCode));
+        check("missing sha256 retry offered", q.retry("bare") != null);
+        check("missing sha256 retried queued",
+                q.find("bare").state == DownloadQueue.QUEUED);
+        deleteTree(dir);
+    }
+
+    private static void testCatalogCache() throws IOException {
+        File dir = tempDir("catalog-cache");
+        String json = "{\"version\":1,\"apps\":[{\"id\":\"a\",\"packageName\":\"pkg.a\","
+                + "\"apkUrl\":\"https://example/a.apk\"}]}";
+        CatalogCache.writeAtomic(dir, json, 1024 * 1024);
+        CatalogCache.Snapshot snap = CatalogCache.read(dir, 1024 * 1024);
+        check("cache write/read", snap != null && json.equals(snap.json));
+        check("cache timestamp", snap != null && snap.savedAtMillis > 0L);
+        check("cache tmp gone", !new File(dir, CatalogCache.FILE_NAME + ".tmp").exists());
+
+        String next = "{\"version\":1,\"apps\":[]}";
+        CatalogCache.writeAtomic(dir, next, 1024 * 1024);
+        CatalogCache.Snapshot overwritten = CatalogCache.read(dir, 1024 * 1024);
+        check("cache overwrite", overwritten != null && next.equals(overwritten.json));
+
+        File catalog = CatalogCache.catalogFile(dir);
+        writeBytes(catalog, "not-json".getBytes("UTF-8"));
+        check("corrupt non-object ignored", CatalogCache.read(dir, 1024 * 1024) == null);
+
+        writeBytes(catalog, "{truncated".getBytes("UTF-8"));
+        check("truncated cache ignored", CatalogCache.read(dir, 1024 * 1024) == null);
+
+        writeBytes(catalog, new byte[0]);
+        check("empty cache ignored", CatalogCache.read(dir, 1024 * 1024) == null);
+
+        writeBytes(catalog, json.getBytes("UTF-8"));
+        check("oversized cache ignored", CatalogCache.read(dir, 8) == null);
+
+        check("missing cache dir", CatalogCache.read(new File(dir, "missing"), 1024) == null);
+        deleteTree(dir);
+    }
+
+    private static File tempDir(String prefix) throws IOException {
+        File dir = new File(System.getProperty("java.io.tmpdir"),
+                prefix + "-" + System.nanoTime());
+        if (!dir.mkdirs()) {
+            throw new IOException("Could not create " + dir);
+        }
+        return dir;
+    }
+
+    private static void writeBytes(File file, byte[] bytes) throws IOException {
+        FileOutputStream out = new FileOutputStream(file);
+        try {
+            out.write(bytes);
+        } finally {
+            out.close();
+        }
+    }
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] kids = file.listFiles();
+        if (kids != null) {
+            for (int i = 0; i < kids.length; i++) {
+                deleteTree(kids[i]);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
     }
 
     private static AppEntry entry(String id, String ar, String en,
