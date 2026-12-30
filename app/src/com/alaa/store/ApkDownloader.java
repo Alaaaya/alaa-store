@@ -14,7 +14,8 @@ import java.net.HttpURLConnection;
  * its SHA-256 against the catalog before reporting success.
  *
  * Safety rule: a hash mismatch deletes the file and reports an error.
- * Nothing is ever handed to the installer unverified.
+ * A missing or empty catalog sha256 is also a hard failure: the file is
+ * deleted and nothing is handed to the installer.
  *
  * download() is blocking — call it from a background thread. All callbacks
  * fire on that same background thread; the UI layer posts to the main thread.
@@ -23,6 +24,7 @@ public final class ApkDownloader {
 
     public static final String ERROR_NETWORK = "network";
     public static final String ERROR_HASH = "hash";
+    public static final String ERROR_HASH_MISSING = "hash-missing";
     public static final String ERROR_SPACE = "space";
     public static final String ERROR_GENERIC = "generic";
 
@@ -140,14 +142,16 @@ public final class ApkDownloader {
 
             // Integrity check before anything is installed.
             callback.onVerifying();
-            if (entry.sha256 != null && entry.sha256.length() > 0) {
-                String actual = HashUtil.sha256Hex(partFile);
-                if (!actual.equalsIgnoreCase(entry.sha256)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    partFile.delete();
-                    callback.onError(ERROR_HASH, null);
-                    return;
-                }
+            if (HashUtil.rejectMissingSha256(partFile, entry.sha256)) {
+                callback.onError(ERROR_HASH_MISSING, null);
+                return;
+            }
+            String actual = HashUtil.sha256Hex(partFile);
+            if (!actual.equalsIgnoreCase(entry.sha256)) {
+                //noinspection ResultOfMethodCallIgnored
+                partFile.delete();
+                callback.onError(ERROR_HASH, null);
+                return;
             }
 
             //noinspection ResultOfMethodCallIgnored
