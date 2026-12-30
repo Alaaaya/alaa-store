@@ -172,10 +172,12 @@ public final class MainActivity extends Activity implements InstallReceiver.List
             }
             Toast.makeText(this, strings.unknownSourcesBody, Toast.LENGTH_LONG).show();
         }
+        // Warm resume from HOME should not rebuild the whole grid: that
+        // extra view inflation showed up as a warm-start regression.
+        // Details/versions still refresh Install/Update/Open after installs.
         if (hasPaused && catalogLoaded && busyEntry == null
-                && (screen == SCREEN_GRID || screen == SCREEN_DETAILS
-                        || screen == SCREEN_VERSIONS || screen == SCREEN_QUEUE
-                        || screen == SCREEN_SETTINGS)) {
+                && (screen == SCREEN_DETAILS || screen == SCREEN_VERSIONS
+                        || screen == SCREEN_QUEUE)) {
             rebuildCurrent();
         }
         hasPaused = false;
