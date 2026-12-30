@@ -1684,8 +1684,14 @@ public final class MainActivity extends Activity implements InstallReceiver.List
                 first = b;
             }
         }
+        // GridLayout fills MATCH_PARENT and packs buttons from the left, so
+        // Arabic labels on the right would sit apart from the theme chips.
+        // WRAP_CONTENT lets the parent RIGHT gravity keep the grid with them.
         LinearLayout.LayoutParams themesLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                strings.arabic ? ViewGroup.LayoutParams.WRAP_CONTENT
+                        : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        themesLp.gravity = strings.arabic ? Gravity.RIGHT : Gravity.LEFT;
         list.addView(themes, themesLp);
 
         Button back = Ui.button(this, strings.back, false);
