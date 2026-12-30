@@ -12,32 +12,142 @@ import android.widget.Button;
 import android.widget.TextView;
 
 /**
- * Shared visual language: black/charcoal + warm gold, Tajawal from assets,
- * programmatic drawables only (no XML, no blur, no heavy animation).
+ * Shared visual language. Gold is the default palette; five extra themes
+ * swap the same tokens. Tajawal from assets, programmatic drawables only.
  *
  * Focus is the primary state on TV: every interactive element gets a
- * StateListDrawable whose focused state is a 3dp gold stroke over a slightly
+ * StateListDrawable whose focused state is a 3dp accent stroke over a slightly
  * lighter fill, so the remote user always sees where they are.
  */
 public final class Ui {
 
-    public static final int BG = Color.parseColor("#0B0B0D");
-    public static final int CARD = Color.parseColor("#17171B");
-    public static final int CARD_FOCUSED = Color.parseColor("#23232B");
-    public static final int GOLD = Color.parseColor("#D4AF37");
-    public static final int GOLD_LIGHT = Color.parseColor("#E8C766");
-    public static final int TEXT = Color.parseColor("#F5F2EA");
-    public static final int TEXT_MUTED = Color.parseColor("#A8A29A");
-    public static final int TEXT_ON_GOLD = Color.parseColor("#1A1503");
-    public static final int GREEN = Color.parseColor("#3E7C4F");
-    public static final int RED = Color.parseColor("#C0392B");
+    public static final String THEME_GOLD = "gold";
+    public static final String THEME_MIDNIGHT = "midnight";
+    public static final String THEME_LIGHT = "light";
+    public static final String THEME_AMOLED = "amoled";
+    public static final String THEME_CONTRAST = "contrast";
+    public static final String THEME_OCEAN = "ocean";
 
+    public static int BG = Color.parseColor("#0B0B0D");
+    public static int CARD = Color.parseColor("#17171B");
+    public static int CARD_FOCUSED = Color.parseColor("#23232B");
+    public static int GOLD = Color.parseColor("#D4AF37");
+    public static int GOLD_LIGHT = Color.parseColor("#E8C766");
+    public static int TEXT = Color.parseColor("#F5F2EA");
+    public static int TEXT_MUTED = Color.parseColor("#A8A29A");
+    public static int TEXT_ON_GOLD = Color.parseColor("#1A1503");
+    public static int GREEN = Color.parseColor("#3E7C4F");
+    public static int RED = Color.parseColor("#C0392B");
+    public static int FOCUS_STROKE_DP = 3;
+
+    private static String currentTheme = THEME_GOLD;
     private static Typeface fontRegular;
     private static Typeface fontMedium;
     private static Typeface fontBold;
     private static boolean fontsLoaded;
 
     private Ui() {
+    }
+
+    public static String currentTheme() {
+        return currentTheme;
+    }
+
+    public static String[] themeIds() {
+        return new String[]{
+                THEME_GOLD, THEME_MIDNIGHT, THEME_LIGHT,
+                THEME_AMOLED, THEME_CONTRAST, THEME_OCEAN
+        };
+    }
+
+    public static boolean isKnownTheme(String id) {
+        if (id == null) {
+            return false;
+        }
+        String[] ids = themeIds();
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i].equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Applies a named palette. Unknown ids fall back to Gold. */
+    public static void applyTheme(String id) {
+        if (!isKnownTheme(id)) {
+            id = THEME_GOLD;
+        }
+        currentTheme = id;
+        FOCUS_STROKE_DP = 3;
+        if (THEME_MIDNIGHT.equals(id)) {
+            BG = Color.parseColor("#0E141B");
+            CARD = Color.parseColor("#17202A");
+            CARD_FOCUSED = Color.parseColor("#223140");
+            GOLD = Color.parseColor("#7BA3B5");
+            GOLD_LIGHT = Color.parseColor("#A8C5D1");
+            TEXT = Color.parseColor("#E6EEF2");
+            TEXT_MUTED = Color.parseColor("#8FA3AD");
+            TEXT_ON_GOLD = Color.parseColor("#0B1218");
+            GREEN = Color.parseColor("#3E7C4F");
+            RED = Color.parseColor("#C0392B");
+        } else if (THEME_LIGHT.equals(id)) {
+            BG = Color.parseColor("#F4F1EA");
+            CARD = Color.parseColor("#FFFFFF");
+            CARD_FOCUSED = Color.parseColor("#E8E2D6");
+            GOLD = Color.parseColor("#8A6A12");
+            GOLD_LIGHT = Color.parseColor("#C4A24A");
+            TEXT = Color.parseColor("#1C1A16");
+            TEXT_MUTED = Color.parseColor("#5E584E");
+            TEXT_ON_GOLD = Color.parseColor("#FFF8E8");
+            GREEN = Color.parseColor("#2F6B40");
+            RED = Color.parseColor("#A33228");
+        } else if (THEME_AMOLED.equals(id)) {
+            BG = Color.parseColor("#000000");
+            CARD = Color.parseColor("#0A0A0A");
+            CARD_FOCUSED = Color.parseColor("#161616");
+            GOLD = Color.parseColor("#D4AF37");
+            GOLD_LIGHT = Color.parseColor("#E8C766");
+            TEXT = Color.parseColor("#F5F2EA");
+            TEXT_MUTED = Color.parseColor("#B0AAA0");
+            TEXT_ON_GOLD = Color.parseColor("#1A1503");
+            GREEN = Color.parseColor("#3E7C4F");
+            RED = Color.parseColor("#C0392B");
+        } else if (THEME_CONTRAST.equals(id)) {
+            BG = Color.parseColor("#000000");
+            CARD = Color.parseColor("#000000");
+            CARD_FOCUSED = Color.parseColor("#1A1A1A");
+            GOLD = Color.parseColor("#FFFF00");
+            GOLD_LIGHT = Color.parseColor("#FFFF66");
+            TEXT = Color.parseColor("#FFFFFF");
+            TEXT_MUTED = Color.parseColor("#FFFFFF");
+            TEXT_ON_GOLD = Color.parseColor("#000000");
+            GREEN = Color.parseColor("#00FF66");
+            RED = Color.parseColor("#FF3355");
+            FOCUS_STROKE_DP = 4;
+        } else if (THEME_OCEAN.equals(id)) {
+            BG = Color.parseColor("#071820");
+            CARD = Color.parseColor("#0D2833");
+            CARD_FOCUSED = Color.parseColor("#143848");
+            GOLD = Color.parseColor("#3DB8C5");
+            GOLD_LIGHT = Color.parseColor("#7AD4DC");
+            TEXT = Color.parseColor("#E7F6F8");
+            TEXT_MUTED = Color.parseColor("#8BB4BC");
+            TEXT_ON_GOLD = Color.parseColor("#042026");
+            GREEN = Color.parseColor("#3E7C4F");
+            RED = Color.parseColor("#C0392B");
+        } else {
+            BG = Color.parseColor("#0B0B0D");
+            CARD = Color.parseColor("#17171B");
+            CARD_FOCUSED = Color.parseColor("#23232B");
+            GOLD = Color.parseColor("#D4AF37");
+            GOLD_LIGHT = Color.parseColor("#E8C766");
+            TEXT = Color.parseColor("#F5F2EA");
+            TEXT_MUTED = Color.parseColor("#A8A29A");
+            TEXT_ON_GOLD = Color.parseColor("#1A1503");
+            GREEN = Color.parseColor("#3E7C4F");
+            RED = Color.parseColor("#C0392B");
+        }
     }
 
     /** Loads Tajawal once from assets/fonts/. Falls back to system fonts. */
@@ -56,7 +166,6 @@ public final class Ui {
             Typeface tf = Typeface.createFromAsset(context.getAssets(), assetPath);
             return tf != null ? tf : fallback;
         } catch (RuntimeException e) {
-            // Missing/corrupt font asset must never crash the store.
             return fallback;
         }
     }
@@ -73,13 +182,11 @@ public final class Ui {
         return fontBold != null ? fontBold : medium();
     }
 
-    /** dp -> px using the display density (TV densities vary; never assume). */
     public static int dp(Context context, float dp) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics()));
     }
 
-    /** Rounded rectangle drawable. strokeColor == 0 means no stroke. */
     public static GradientDrawable rounded(Context context, int fill, int strokeColor,
                                            float strokeDp, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
@@ -92,19 +199,17 @@ public final class Ui {
         return d;
     }
 
-    /**
-     * Background for a focusable element: default fill, and when focused a
-     * lighter fill with a clear 3dp gold frame. Pressed looks like focused.
-     */
     public static StateListDrawable focusableBackground(Context context, int fill,
                                                         int focusedFill, float radiusDp) {
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_focused},
-                rounded(context, focusedFill, GOLD, 3f, radiusDp));
+                rounded(context, focusedFill, GOLD, FOCUS_STROKE_DP, radiusDp));
         states.addState(new int[]{android.R.attr.state_pressed},
-                rounded(context, focusedFill, GOLD, 3f, radiusDp));
+                rounded(context, focusedFill, GOLD, FOCUS_STROKE_DP, radiusDp));
+        int idleStroke = THEME_CONTRAST.equals(currentTheme) ? TEXT : 0;
+        float idleStrokeDp = THEME_CONTRAST.equals(currentTheme) ? 2f : 0f;
         states.addState(new int[]{},
-                rounded(context, fill, 0, 0f, radiusDp));
+                rounded(context, fill, idleStroke, idleStrokeDp, radiusDp));
         return states;
     }
 
@@ -119,10 +224,6 @@ public final class Ui {
         return tv;
     }
 
-    /**
-     * A remote-friendly button. Primary = gold fill, dark text.
-     * Secondary = charcoal fill, light text. Both get the gold focus frame.
-     */
     public static Button button(Context context, String label, boolean primary) {
         Button b = new Button(context);
         b.setText(label);
@@ -148,7 +249,6 @@ public final class Ui {
         return b;
     }
 
-    /** Small pill badge (Install / Update / Open / self marker). */
     public static TextView badge(Context context, String label, int fill, int textColor) {
         TextView tv = text(context, label, 14f, textColor, bold());
         tv.setGravity(Gravity.CENTER);
@@ -158,7 +258,6 @@ public final class Ui {
         return tv;
     }
 
-    /** Makes a view a proper D-pad target. */
     public static void makeFocusable(View v) {
         v.setFocusable(true);
         v.setClickable(true);
