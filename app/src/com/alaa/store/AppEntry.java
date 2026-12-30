@@ -52,6 +52,11 @@ public final class AppEntry {
     public final String sha256;
     public final boolean self;
     public final List<Version> versions;
+    public final String category;
+    public final String categoryAr;
+    public final String categoryEn;
+    public final String changelogAr;
+    public final String changelogEn;
 
     /** One downloadable release of an app (from the "versions" array). */
     public static final class Version {
@@ -63,10 +68,20 @@ public final class AppEntry {
         public final boolean test;
         public final String labelAr;
         public final String labelEn;
+        public final String changelogAr;
+        public final String changelogEn;
 
         public Version(String versionName, long versionCode, long sizeBytes,
                        String apkUrl, String sha256, boolean test,
                        String labelAr, String labelEn) {
+            this(versionName, versionCode, sizeBytes, apkUrl, sha256, test,
+                    labelAr, labelEn, "", "");
+        }
+
+        public Version(String versionName, long versionCode, long sizeBytes,
+                       String apkUrl, String sha256, boolean test,
+                       String labelAr, String labelEn,
+                       String changelogAr, String changelogEn) {
             this.versionName = versionName;
             this.versionCode = versionCode;
             this.sizeBytes = sizeBytes;
@@ -75,6 +90,8 @@ public final class AppEntry {
             this.test = test;
             this.labelAr = labelAr;
             this.labelEn = labelEn;
+            this.changelogAr = changelogAr;
+            this.changelogEn = changelogEn;
         }
     }
 
@@ -105,6 +122,38 @@ public final class AppEntry {
         this.sha256 = sha256;
         this.self = self;
         this.versions = versions != null ? versions : new ArrayList<Version>();
+        this.category = "";
+        this.categoryAr = "";
+        this.categoryEn = "";
+        this.changelogAr = "";
+        this.changelogEn = "";
+    }
+
+    public AppEntry(String id, String nameAr, String nameEn, String packageName,
+                    String versionName, long versionCode, long sizeBytes,
+                    String descriptionAr, String descriptionEn,
+                    String iconUrl, String apkUrl, String sha256, boolean self,
+                    List<Version> versions, String category, String categoryAr,
+                    String categoryEn, String changelogAr, String changelogEn) {
+        this.id = id;
+        this.nameAr = nameAr;
+        this.nameEn = nameEn;
+        this.packageName = packageName;
+        this.versionName = versionName;
+        this.versionCode = versionCode;
+        this.sizeBytes = sizeBytes;
+        this.descriptionAr = descriptionAr;
+        this.descriptionEn = descriptionEn;
+        this.iconUrl = iconUrl;
+        this.apkUrl = apkUrl;
+        this.sha256 = sha256;
+        this.self = self;
+        this.versions = versions != null ? versions : new ArrayList<Version>();
+        this.category = category != null ? category : "";
+        this.categoryAr = categoryAr != null ? categoryAr : "";
+        this.categoryEn = categoryEn != null ? categoryEn : "";
+        this.changelogAr = changelogAr != null ? changelogAr : "";
+        this.changelogEn = changelogEn != null ? changelogEn : "";
     }
 
     /**
@@ -135,7 +184,8 @@ public final class AppEntry {
         return new AppEntry(id, nameAr, nameEn, packageName,
                 v.versionName, v.versionCode, v.sizeBytes,
                 descriptionAr, descriptionEn, iconUrl, v.apkUrl, v.sha256,
-                self, versions);
+                self, versions, category, categoryAr, categoryEn,
+                changelogAr, changelogEn);
     }
 
     /** True for the store's own catalog entry (flag or matching package). */
@@ -186,7 +236,12 @@ public final class AppEntry {
                     apkUrl,
                     trim(o.optString("sha256", "")).toLowerCase(java.util.Locale.US),
                     o.optBoolean("self", false),
-                    parseVersions(o.optJSONArray("versions"))));
+                    parseVersions(o.optJSONArray("versions")),
+                    trim(o.optString("category", "")),
+                    trim(o.optString("categoryAr", "")),
+                    trim(o.optString("categoryEn", "")),
+                    trim(o.optString("changelogAr", "")),
+                    trim(o.optString("changelogEn", ""))));
         }
         return result;
     }
@@ -214,7 +269,9 @@ public final class AppEntry {
                     trim(v.optString("sha256", "")).toLowerCase(java.util.Locale.US),
                     v.optBoolean("test", false),
                     trim(v.optString("labelAr", "")),
-                    trim(v.optString("labelEn", ""))));
+                    trim(v.optString("labelEn", "")),
+                    trim(v.optString("changelogAr", "")),
+                    trim(v.optString("changelogEn", ""))));
         }
         return list;
     }
