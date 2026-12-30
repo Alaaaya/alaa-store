@@ -950,7 +950,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
     }
 
     private View makeCard(final AppEntry entry, int cardWidthPx) {
-        LinearLayout card = new LinearLayout(this);
+        LinearLayout card = new Ui.FocusLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1401,7 +1401,7 @@ public final class MainActivity extends Activity implements InstallReceiver.List
         long installedCode = installedVersionCode(entry.packageName);
         View firstRow = null;
         for (final AppEntry.Version version : entry.versionsNewestFirst()) {
-            LinearLayout row = new LinearLayout(this);
+            LinearLayout row = new Ui.FocusLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             row.setGravity(Gravity.CENTER_VERTICAL);

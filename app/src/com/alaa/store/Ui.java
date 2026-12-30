@@ -7,8 +7,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
@@ -233,7 +235,6 @@ public final class Ui {
         b.setTextColor(primary ? TEXT_ON_GOLD : TEXT);
         b.setGravity(Gravity.CENTER);
         b.setFocusable(true);
-        b.setFocusableInTouchMode(true);
         b.setClickable(true);
         b.setMinHeight(dp(context, 52));
         b.setMinimumHeight(dp(context, 52));
@@ -261,10 +262,33 @@ public final class Ui {
 
     public static void makeFocusable(View v) {
         v.setFocusable(true);
-        // Cards are LinearLayouts. Without touch-mode focus, a TV window that
-        // starts in touch mode ignores requestFocus and the first D-pad key
-        // lands on a header button instead of the store card.
-        v.setFocusableInTouchMode(true);
         v.setClickable(true);
+        // Touch mode otherwise rejects requestFocus on a plain layout, and the
+        // first D-pad key then lands on a header button instead of the card.
+        v.setFocusableInTouchMode(true);
+    }
+
+    /**
+     * Grid card that can take D-pad focus in touch mode and still opens on the
+     * first tap. A normal focusable-in-touch-mode view spends that first tap
+     * only moving focus, which leaves the emulator test on the grid.
+     */
+    public static final class FocusLayout extends LinearLayout {
+        public FocusLayout(Context context) {
+            super(context);
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            setClickable(true);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            boolean wasFocused = isFocused();
+            boolean handled = super.onTouchEvent(event);
+            if (event.getAction() == MotionEvent.ACTION_UP && !wasFocused && isFocused()) {
+                performClick();
+            }
+            return handled;
+        }
     }
 }
